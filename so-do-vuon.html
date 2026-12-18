@@ -241,7 +241,7 @@ function render(){
   if((query&&!id.toLowerCase().includes(query))||(filter!=='all'&&d.status!==filter))el.style.opacity='.18';
   el.innerHTML=`<span class="emoji">${hasFruit(d)?'🥭':(statusEmoji[overallStatus(d)]||'🌿')}</span><span class="id">${d.id||id}</span><span class="tiny stage-text">Lá: ${organLabel[d.leafStatus||'good']}</span><span class="tiny stage-text">Thân: ${organLabel[d.stemStatus||'good']}</span><span class="tiny stage-text">Rễ: ${organLabel[d.rootStatus||'good']}</span><span class="tiny stage-text">Hoa: ${organLabel[d.flowerStatus||'good']}</span><span class="tiny stage-text">Quả: ${organLabel[d.fruitStatus||'good']}</span><span class="tiny stage-text">${hasFruit(d)?'🥭 '+d.fruitCount+' trái':''}</span>`;
   el.title=(d.id||id)+' — Chạm để mở thông tin cây';
-  el.onclick=e=>{e.preventDefault();e.stopPropagation()};
+  // iPhone Safari only: tree selection is handled by the touchend gesture below.
   map.appendChild(el);
  });
  map.style.width=maxX+'px';map.style.height=maxY+'px';
@@ -544,7 +544,7 @@ function initMapPanZoom(){
   if(gesture.mode==='pan'){tx=gesture.startTx+dx;ty=gesture.startTy+dy;apply()}
   else if(gesture.mode==='tree'&&moveMode){const x=Math.max(0,gesture.treeX+dx/scale),y=Math.max(0,gesture.treeY+dy/scale);gesture.treeEl.style.left=x+'px';gesture.treeEl.style.top=y+'px';treePositions[gesture.treeId]={x,y}}
  },{passive:false});
- const finishTouch=e=>{if(e.touches.length<2)pinchStart=0;if(e.touches.length!==0||!gesture)return;const g=gesture;gesture=null;if(g.mode==='tree'&&g.moved){persist();render();}else if(g.mode==='pan'&&!g.moved&&g.tapTreeId){if(deleteMode){if(deleteSelection.has(g.tapTreeId))deleteSelection.delete(g.tapTreeId);else deleteSelection.add(g.tapTreeId);lastTapId=null;lastTapTime=0;render()}else{const now=Date.now();if(lastTapId===g.tapTreeId&&now-lastTapTime<450){lastTapId=null;lastTapTime=0;selectTree(g.tapTreeId)}else{lastTapId=g.tapTreeId;lastTapTime=now}}}else if(g.mode==='pan'&&g.moved){lastTapId=null;lastTapTime=0}};
+ const finishTouch=e=>{if(e.touches.length<2)pinchStart=0;if(e.touches.length!==0||!gesture)return;const g=gesture;gesture=null;if(g.mode==='tree'&&g.moved){persist();render();}else if(g.mode==='pan'&&!g.moved&&g.tapTreeId){if(deleteMode){if(deleteSelection.has(g.tapTreeId))deleteSelection.delete(g.tapTreeId);else deleteSelection.add(g.tapTreeId);render()}else{selectTree(g.tapTreeId)}}else if(g.mode==='pan'&&g.moved){lastTapId=null;lastTapTime=0}};
  viewport.addEventListener('touchend',finishTouch,{passive:false});
  viewport.addEventListener('touchcancel',()=>{gesture=null;pinchStart=0},{passive:false});
  viewport.addEventListener('click',e=>{if(e.target.closest('.tree')&&moveMode){e.preventDefault();e.stopPropagation()}},true);

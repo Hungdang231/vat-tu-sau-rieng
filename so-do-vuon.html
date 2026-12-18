@@ -23,7 +23,7 @@ input,select,textarea{width:100%;border:1px solid #cbd9cb;border-radius:9px;padd
 .tree{height:120px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 .tree *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 #mapViewport,#mapViewport *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.tree.selected{outline:3px solid #183fbd;outline-offset:1px}.tree.healthy{background:#dff2df}.tree.watch{background:#fff0c7;border-color:#e6c56c}.tree.sick{background:#ffe0d9;border-color:#e7a49a}.tree.dead{background:#e6e6e6;border-color:#aaa}.tree.harvest{background:#dcecff;border-color:#91b9ee}
+.tree.selected{outline:3px solid #183fbd;outline-offset:1px}.tree.selected-delete{outline:4px solid #dc2626;outline-offset:2px;box-shadow:0 0 0 3px #fecaca}.tree.healthy{background:#dff2df}.tree.watch{background:#fff0c7;border-color:#e6c56c}.tree.sick{background:#ffe0d9;border-color:#e7a49a}.tree.dead{background:#e6e6e6;border-color:#aaa}.tree.harvest{background:#dcecff;border-color:#91b9ee}
 .statusbadge{display:inline-block;border-radius:99px;padding:3px 8px;font-size:12px;background:#edf5ed}
 .organ-status{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fbfdf9}.organ-status h3{margin:0 0 8px;font-size:15px}.phase-trackers{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fbfdf9}
 .phase-trackers h3{margin:0 0 8px;font-size:15px}
@@ -150,7 +150,7 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
   <div class="actions map-controls">
     <button type="button" id="zoomOut">− Thu nhỏ</button>
     <button type="button" id="zoomReset">100%</button>
-    <button type="button" id="zoomIn">+ Phóng to</button><button type="button" id="deleteTree" class="danger">Xóa cây đang chọn</button><button type="button" id="addRow">+ Thêm hàng</button><button type="button" id="addCol">+ Thêm cột</button><button type="button" id="addSingleTree" class="primary">+ Thêm cây lẻ</button><button type="button" id="moveModeBtn">Di chuyển</button>
+    <button type="button" id="zoomIn">+ Phóng to</button><button type="button" id="deleteTree" class="danger">Xóa cây</button><button type="button" id="addRow">+ Thêm hàng</button><button type="button" id="addCol">+ Thêm cột</button><button type="button" id="addSingleTree" class="primary">+ Thêm cây lẻ</button><button type="button" id="moveModeBtn">Di chuyển</button>
     <span class="small" id="moveModeHint">Kéo nền để di chuyển sơ đồ · Bật “Di chuyển” để kéo cây đến vị trí khác · Dùng 2 ngón để thu phóng</span>
   </div>
   <div class="mapwrap" id="mapViewport"><div class="map" id="map"></div></div>
@@ -221,7 +221,7 @@ const statusEmoji={healthy:'🌿',watch:'👀',sick:'🩹',dead:'⚫',harvest:'�
 const organLabel={good:'Tốt',watch:'Theo dõi',sick:'Sâu bệnh'};
 function overallStatus(d){const s=[d.leafStatus,d.stemStatus,d.rootStatus,d.flowerStatus,d.fruitStatus];return s.includes('sick')?'sick':s.includes('watch')?'watch':'healthy'}
 function hasFruit(d){return Number(d.fruitCount||0)>0}
-let rows=8, cols=10, selected=null, data={}, historyData={}, pendingPhotos=[], deletedTrees=[], treePositions={}, customTrees=[];
+let rows=8, cols=10, selected=null, data={}, historyData={}, pendingPhotos=[], deletedTrees=[], treePositions={}, customTrees=[], deleteMode=false, deleteSelection=new Set();
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
 function makeId(r,c){return String.fromCharCode(65+r)+'-'+String(c+1).padStart(2,'0')}
@@ -306,7 +306,7 @@ function render(){
   const d=treeData(id),el=document.createElement('button');
   const pos=treePositions[id]||defaultPosition(id);
   maxX=Math.max(maxX,pos.x+72);maxY=Math.max(maxY,pos.y+124);
-  el.className='tree '+overallStatus(d)+(selected===id?' selected':'');
+  el.className='tree '+overallStatus(d)+(selected===id?' selected':'')+(deleteMode&&deleteSelection.has(id)?' selected-delete':'');
   el.style.position='absolute';el.style.left=pos.x+'px';el.style.top=pos.y+'px';el.style.touchAction='none';el.dataset.treeId=id;
   if((query&&!id.toLowerCase().includes(query))||(filter!=='all'&&d.status!==filter))el.style.opacity='.18';
   el.innerHTML=`<span class="emoji">${hasFruit(d)?'🥭':(statusEmoji[overallStatus(d)]||'🌿')}</span><span class="id">${d.id||id}</span><span class="tiny stage-text">Lá: ${organLabel[d.leafStatus||'good']}</span><span class="tiny stage-text">Thân: ${organLabel[d.stemStatus||'good']}</span><span class="tiny stage-text">Rễ: ${organLabel[d.rootStatus||'good']}</span><span class="tiny stage-text">Hoa: ${organLabel[d.flowerStatus||'good']}</span><span class="tiny stage-text">Quả: ${organLabel[d.fruitStatus||'good']}</span><span class="tiny stage-text">${hasFruit(d)?'🥭 '+d.fruitCount+' trái':''}</span>`;
@@ -500,11 +500,21 @@ $('cloudLogout').onclick=cloudLogout;
 readCloudConfig();
 
 $('deleteTree').onclick=()=>{
- if(!selected){alert('Hãy chọn cây trên sơ đồ trước.');return}
- const id=selected;
- if(!confirm('Xóa cây '+id+' khỏi sơ đồ và xóa hồ sơ/lịch sử của cây này? Hãy sao lưu dữ liệu trước nếu cần.'))return;
- deletedTrees=[...new Set([...deletedTrees,id])];delete data[id];delete historyData[id];
+ const btn=$('deleteTree');
+ if(!deleteMode){
+  deleteMode=true;deleteSelection.clear();btn.textContent='Xóa';
+  $('moveModeHint').textContent='Chế độ xóa: chạm chọn nhiều cây trên sơ đồ, cây được chọn sẽ viền đỏ. Nhấn “Xóa” để xác nhận.';
+  render();return;
+ }
+ if(deleteSelection.size===0){alert('Hãy chạm chọn ít nhất một cây cần xóa.');return}
+ const ids=[...deleteSelection].sort();
+ const names=ids.join(', ');
+ if(!confirm('Bạn chắc chắn muốn xóa '+ids.length+' cây ('+names+') khỏi sơ đồ và xóa toàn bộ hồ sơ/lịch sử của các cây này?'))return;
+ deletedTrees=[...new Set([...deletedTrees,...ids])];
+ ids.forEach(id=>{delete data[id];delete historyData[id];delete treePositions[id];customTrees=customTrees.filter(x=>x!==id)});
+ deleteMode=false;deleteSelection.clear();btn.textContent='Xóa cây';
  selected=null;document.body.classList.remove('detail-open');$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');
+ $('moveModeHint').textContent='Kéo nền để di chuyển sơ đồ · Bật “Di chuyển” để kéo cây đến vị trí khác · Dùng 2 ngón để thu phóng';
  persist();render();if(cloudUser)cloudSave();
 };
 $('backToGarden').onclick=()=>{document.body.classList.remove('detail-open');};
@@ -549,7 +559,7 @@ function initMapPanZoom(){
   if(gesture.mode==='pan'){tx=gesture.startTx+dx;ty=gesture.startTy+dy;apply()}
   else if(gesture.mode==='tree'&&moveMode){const x=Math.max(0,gesture.treeX+dx/scale),y=Math.max(0,gesture.treeY+dy/scale);gesture.treeEl.style.left=x+'px';gesture.treeEl.style.top=y+'px';treePositions[gesture.treeId]={x,y}}
  },{passive:false});
- const finishTouch=e=>{if(e.touches.length<2)pinchStart=0;if(e.touches.length!==0||!gesture)return;const g=gesture;gesture=null;if(g.mode==='tree'&&g.moved){persist();render();if(cloudUser)cloudSave()}else if(g.mode==='pan'&&!g.moved&&g.tapTreeId){const now=Date.now();if(lastTapId===g.tapTreeId&&now-lastTapTime<450){lastTapId=null;lastTapTime=0;selectTree(g.tapTreeId)}else{lastTapId=g.tapTreeId;lastTapTime=now}}else if(g.mode==='pan'&&g.moved){lastTapId=null;lastTapTime=0}};
+ const finishTouch=e=>{if(e.touches.length<2)pinchStart=0;if(e.touches.length!==0||!gesture)return;const g=gesture;gesture=null;if(g.mode==='tree'&&g.moved){persist();render();if(cloudUser)cloudSave()}else if(g.mode==='pan'&&!g.moved&&g.tapTreeId){if(deleteMode){if(deleteSelection.has(g.tapTreeId))deleteSelection.delete(g.tapTreeId);else deleteSelection.add(g.tapTreeId);lastTapId=null;lastTapTime=0;render()}else{const now=Date.now();if(lastTapId===g.tapTreeId&&now-lastTapTime<450){lastTapId=null;lastTapTime=0;selectTree(g.tapTreeId)}else{lastTapId=g.tapTreeId;lastTapTime=now}}}else if(g.mode==='pan'&&g.moved){lastTapId=null;lastTapTime=0}};
  viewport.addEventListener('touchend',finishTouch,{passive:false});
  viewport.addEventListener('touchcancel',()=>{gesture=null;pinchStart=0},{passive:false});
  viewport.addEventListener('click',e=>{if(e.target.closest('.tree')&&moveMode){e.preventDefault();e.stopPropagation()}},true);

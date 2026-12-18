@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sơ đồ theo dõi vườn sầu riêng</title>
+<style>
+:root{--bg:#f4f7f1;--panel:#fff;--ink:#203126;--muted:#657568;--line:#dce5da;--green:#277449;--shadow:0 4px 18px #20312612}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:#174c32;color:white;padding:20px clamp(14px,3vw,32px)}header h1{font-size:clamp(22px,3vw,30px);margin:0 0 4px}header p{margin:0;color:#d5ead9}
+main{max-width:1450px;margin:auto;padding:18px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(420px,1fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:var(--shadow);min-width:0}
+h2{font-size:18px;margin:0 0 12px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+button,.button,input,select,textarea{font:inherit}button,.button{border:1px solid #cbd9cb;background:#fff;border-radius:9px;padding:8px 11px;cursor:pointer;color:var(--ink)}button:hover,.button:hover{background:#edf5ed}button.primary{background:var(--green);color:#fff;border-color:var(--green)}button.danger{color:#a52a2a;border-color:#edcaca}
+input,select,textarea{width:100%;border:1px solid #cbd9cb;border-radius:9px;padding:9px;background:#fff;color:var(--ink)}label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+.fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.small{font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}.stat{border:1px solid var(--line);border-radius:11px;padding:10px}.stat b{display:block;font-size:23px}.stat span{font-size:12px;color:var(--muted)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:10px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.mapwrap{overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:#f9fbf7;max-height:66vh}
+.map{position:relative;display:block;width:max-content;min-width:100%;min-height:500px;align-items:center}.tree-placeholder{display:none}.tree{width:66px;height:120px;border-radius:12px;border:1px solid #c8d8c8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px;background:#e4f2df;cursor:pointer}.tree .emoji{font-size:22px;line-height:1.1}.tree .id{font-size:11px;font-weight:700}.tree .tiny{font-size:8px;color:#44574a;line-height:1.05;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree .stage-text{font-weight:600;color:#203126}
+.tree{height:120px}
+.tree.selected{outline:3px solid #183fbd;outline-offset:1px}.tree.healthy{background:#dff2df}.tree.watch{background:#fff0c7;border-color:#e6c56c}.tree.sick{background:#ffe0d9;border-color:#e7a49a}.tree.dead{background:#e6e6e6;border-color:#aaa}.tree.harvest{background:#dcecff;border-color:#91b9ee}
+.statusbadge{display:inline-block;border-radius:99px;padding:3px 8px;font-size:12px;background:#edf5ed}
+.organ-status{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fbfdf9}.organ-status h3{margin:0 0 8px;font-size:15px}.phase-trackers{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fbfdf9}
+.phase-trackers h3{margin:0 0 8px;font-size:15px}
+.phase-card{border:1px solid #dce8d9;border-radius:9px;background:#fff;padding:9px;margin-top:8px}
+.phase-card strong{font-size:13px}
+.day-count{font-size:12px;font-weight:700;color:#277449;margin-top:5px}
+.photo-box{border:1px dashed #a9c5a9;border-radius:10px;padding:10px;background:#f9fcf8}
+.photo-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.photo-item{border:1px solid var(--line);border-radius:9px;overflow:hidden;background:white}
+.photo-item img{width:100%;height:100px;object-fit:cover;display:block}
+.photo-item button{width:100%;border:0;border-radius:0;padding:5px;font-size:12px;color:#a52a2a}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.hidden{display:none}.record{border-top:1px solid var(--line);padding:10px 0}.record:first-child{border-top:0}.record strong{display:block}.record .small{margin-top:3px}
+footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);font-size:12px}
+@media(max-width:850px){.cloud-panel{width:calc(100% - 20px)!important;margin:10px auto!important}main{grid-template-columns:1fr;padding:10px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mapwrap{max-height:55vh}.tree,.tree-placeholder{width:58px;height:116px}header{padding:17px}}
+
+/* Independent scrolling for the long tree-detail panel */
+@media (min-width: 851px) {
+  main { align-items: start; }
+  main > aside.panel { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-width: 850px) {
+  main > aside.panel { max-height: 72vh; overflow-y: auto; overscroll-behavior: contain; }
+}
+
+
+/* Bộ chọn ngày tiếng Việt, không phụ thuộc ngôn ngữ Chrome/Windows */
+.date-vn-wrap{position:relative;display:flex;gap:6px;align-items:center;width:100%}
+.date-vn-display{width:100%;min-width:0;background:#fff;border:1px solid #cbd9cb;border-radius:9px;padding:9px;color:var(--ink);cursor:pointer;text-align:left}
+.date-vn-button{flex:0 0 auto;padding:9px 11px;border:1px solid #cbd9cb;border-radius:9px;background:#fff;cursor:pointer}
+.date-vn-popup{position:fixed;z-index:9999;top:calc(100% + 4px);left:0;width:300px;max-width:min(92vw,340px);max-height:80vh;overflow:auto;padding:10px;border:1px solid #bfcdbf;border-radius:10px;background:#fff;box-shadow:0 8px 28px #0002;color:#203126}
+.date-vn-head{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:8px}
+.date-vn-head button{padding:5px 8px}
+.date-vn-title{font-weight:700;font-size:14px;text-align:center;flex:1}
+.date-vn-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.date-vn-week{font-size:11px;color:#657568;text-align:center;padding:4px 0;font-weight:700}
+.date-vn-day{padding:7px 0;border:0;border-radius:6px;text-align:center;font-size:12px;cursor:pointer;background:#fff;color:#203126}
+.date-vn-day:hover{background:#e8f3e7}
+.date-vn-day.other{color:#a0aaa0}
+.date-vn-day.today{border:1px solid #277449;font-weight:700}
+.date-vn-day.chosen{background:#277449;color:#fff}
+.date-vn-foot{display:flex;justify-content:space-between;margin-top:8px}
+.date-vn-foot button{border:0;color:#277449;background:transparent;padding:5px;cursor:pointer}
+
+
+.mapwrap{cursor:grab;touch-action:none;overscroll-behavior:contain}
+.mapwrap.dragging{cursor:grabbing}
+.map{transform-origin:0 0}
+.map-controls{align-items:center;margin:8px 0}
+.map-controls .small{align-self:center}
+@media(max-width:1050px){main{grid-template-columns:1fr!important}.panel{min-width:0}}
+
+.phase-layout{display:grid;grid-template-columns:minmax(0,1fr) 145px;gap:10px;align-items:stretch;margin-top:8px}
+.phase-fields{min-width:0}
+.phase-illustration{min-height:145px;border:1px solid #d8e7d5;border-radius:10px;background:linear-gradient(160deg,#f5fbf1,#e5f2df);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;gap:5px}
+.phase-illustration .art{font-size:43px;line-height:1.1}
+.phase-illustration .art-sub{font-size:22px;line-height:1.1}
+.phase-illustration .art-title{font-size:12px;font-weight:700;color:#245b34}
+.phase-illustration .art-desc{font-size:11px;color:#526653;line-height:1.3}
+@media(max-width:650px){.phase-layout{grid-template-columns:minmax(0,1fr) 105px;gap:7px}.phase-illustration{min-height:125px;padding:5px}.phase-illustration .art{font-size:34px}.phase-illustration .art-sub{font-size:18px}.phase-illustration .art-desc{font-size:10px}}
+
+
+.phase-illustration{min-width:0;overflow:hidden}
+.real-stage-photo{display:block;width:100%;height:120px;object-fit:cover;border-radius:7px;background:#edf3ea}
+.photo-source{font-size:10px;line-height:1.25;color:#287044;text-decoration:underline;overflow-wrap:anywhere}
+@media(max-width:650px){.real-stage-photo{height:95px}}
+
+
+.copy-modal{position:fixed;inset:0;z-index:9999;background:#10241999;display:flex;align-items:center;justify-content:center;padding:16px}.copy-modal.hidden{display:none}.copy-dialog{width:min(620px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:15px;padding:18px;box-shadow:0 20px 60px #0003}.copy-dialog h2{margin:0 0 6px}.copy-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.copy-tools input{flex:1;min-width:140px}.copy-tree-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}.copy-tree-option{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:13px;cursor:pointer}.copy-tree-option input{width:auto;margin:0}
+
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header><h1>🌳 Sơ đồ theo dõi vườn sầu riêng</h1><p>Chọn từng cây trên sơ đồ để ghi nhận sức khỏe, sâu bệnh, phân bón và lịch chăm sóc.</p></header>
+<section class="panel cloud-panel" style="max-width:1450px;margin:14px auto 0;width:calc(100% - 36px)">
+  <h2>☁️ Đồng bộ điện thoại và máy tính</h2>
+  <p class="small">Cần cấu hình Supabase một lần theo file HUONG_DAN.md. Dữ liệu vườn sẽ đồng bộ theo tài khoản đăng nhập.</p>
+  <div class="fieldrow">
+    <div><label>Supabase Project URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co"></div>
+    <div><label>Supabase Publishable/anon key</label><input id="sbKey" placeholder="eyJ... hoặc sb_publishable_..."></div>
+  </div>
+  <div class="fieldrow">
+    <div><label>Email tài khoản</label><input id="cloudEmail" type="email" placeholder="email@example.com"></div>
+    <div><label>Mật khẩu</label><input id="cloudPassword" type="password" placeholder="Mật khẩu tài khoản"></div>
+  </div>
+  <div class="actions">
+    <button id="cloudConfig" class="primary">Lưu cấu hình trên thiết bị</button>
+    <button id="cloudRegister">Tạo tài khoản</button>
+    <button id="cloudLogin" class="primary">Đăng nhập và tải dữ liệu</button>
+    <button id="cloudSync">Đồng bộ ngay</button>
+    <button id="cloudLogout">Đăng xuất</button>
+  </div>
+  <p id="cloudStatus" class="small">Chưa kết nối.</p>
+</section>
+<main>
+<section class="panel">
+  <h2>Sơ đồ vườn</h2>
+  <div class="toolbar">
+    <input id="search" placeholder="Tìm mã cây (VD: A-03)" style="max-width:220px">
+    <select id="filter" style="max-width:190px">
+      <option value="all">Tất cả tình trạng</option><option value="healthy">Tốt</option><option value="watch">Cần theo dõi</option><option value="sick">Sâu bệnh / suy yếu</option><option value="dead">Chết / trồng dặm</option><option value="harvest">Đang mang trái</option>
+    </select>
+    <button id="addRow">+ Thêm hàng</button><button id="addCol">+ Thêm cột</button><button id="addSingleTree" class="primary">+ Thêm 1 cây lẻ</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="legend">
+    <span><i class="dot" style="background:#77b977"></i>Tốt</span><span><i class="dot" style="background:#edc65d"></i>Cần theo dõi</span><span><i class="dot" style="background:#e88d7d"></i>Sâu bệnh / suy yếu</span><span><i class="dot" style="background:#aaa"></i>Chết / trồng dặm</span><span><i class="dot" style="background:#79afea"></i>Đang mang trái</span>
+  </div>
+  <div class="actions map-controls">
+    <button type="button" id="zoomOut">− Thu nhỏ</button>
+    <button type="button" id="zoomReset">100%</button>
+    <button type="button" id="zoomIn">+ Phóng to</button><button type="button" id="deleteTree" class="danger">Xóa cây đang chọn</button>
+    <span class="small">Kéo cây để đặt ở bất kỳ vị trí nào · Kéo nền để di chuyển sơ đồ</span>
+  </div>
+  <div class="mapwrap" id="mapViewport"><div class="map" id="map"></div></div>
+  <div class="actions"><button class="primary" id="export">Xuất dữ liệu CSV</button><button id="backup">Sao lưu dữ liệu JSON</button><label class="button" style="margin:0">Khôi phục JSON<input id="restore" type="file" accept=".json,application/json" class="hidden"></label><button id="reset" class="danger">Xóa dữ liệu đã lưu</button></div>
+  <p class="small">Dữ liệu tự lưu trên trình duyệt của thiết bị này. Hãy sao lưu JSON định kỳ để tránh mất dữ liệu khi đổi máy hoặc xóa dữ liệu trình duyệt.</p>
+</section>
+<aside class="panel">
+  <h2 id="detailTitle">Thông tin cây</h2>
+  <p class="small" id="detailHint">Chọn một cây trong sơ đồ để xem hoặc cập nhật thông tin.</p>
+  <div id="editor" class="hidden">
+    <div class="fieldrow"><div><label>Mã cây</label><input id="treeId"></div><div><label>Ngày kiểm tra</label><input id="date" type="date"></div></div>
+    <div class="fieldrow"><div><label>Tuổi cây (năm)</label><input id="age" type="number" min="0" step="0.5" placeholder="VD: 3"></div><div><label>Giai đoạn tổng quát</label><select id="stage"><option>Đi đọt</option><option>Nuôi đọt</option><option>Lá lụa</option><option>Ra hoa</option><option>Đậu trái</option><option>Nuôi trái</option><option>Sau thu hoạch</option><option>Phục hồi</option><option>Khác</option></select></div></div>
+    <div class="fieldrow"><div><label>Số lượng cành</label><input id="branchCount" type="number" min="0" step="1" placeholder="VD: 12"></div><div><label>Số lượng trái</label><input id="fruitCount" type="number" min="0" step="1" placeholder="VD: 8"></div></div>
+    <div class="organ-status">
+      <h3>Tình trạng từng bộ phận</h3>
+      <div class="fieldrow"><div><label>🍃 Lá</label><select id="leafStatus"><option value="good">Tốt</option><option value="sick">Sâu bệnh / suy yếu</option><option value="watch">Cần theo dõi</option></select></div><div><label>🌳 Thân / cành</label><select id="stemStatus"><option value="good">Tốt</option><option value="sick">Sâu bệnh / suy yếu</option><option value="watch">Cần theo dõi</option></select></div></div>
+      <div class="fieldrow"><div><label>🌱 Rễ</label><select id="rootStatus"><option value="good">Tốt</option><option value="sick">Sâu bệnh / suy yếu</option><option value="watch">Cần theo dõi</option></select></div><div><label>🌼 Hoa</label><select id="flowerStatus"><option value="good">Tốt</option><option value="sick">Sâu bệnh / suy yếu</option><option value="watch">Cần theo dõi</option></select></div></div>
+      <div><label>🥭 Quả</label><select id="fruitStatus"><option value="good">Tốt</option><option value="sick">Sâu bệnh / suy yếu</option><option value="watch">Cần theo dõi</option></select></div>
+    </div>
+    <div class="phase-trackers">
+      <h3>Theo dõi riêng từng giai đoạn</h3>
+      <div class="phase-card">
+        <strong>🍃 Giai đoạn lá / đọt</strong>
+        <div class="phase-layout"><div class="phase-fields"><div class="fieldrow"><div><label>Giai đoạn lá</label><select id="leafStage"><option>Nhú mầm / nhú đọt</option><option>Lá non màu đồng</option><option>Lá mở gần hết</option><option>Lá chuyển xanh / lá lụa</option><option>Lá già xanh đậm</option></select></div><div><label>Ngày bắt đầu giai đoạn</label><input id="leafStart" type="date"><div class="day-count" id="leafDays">Số ngày: —</div></div></div></div><div class="phase-illustration" id="leafIllustration"></div></div>
+      </div>
+      <div class="phase-card">
+        <strong>🌼 Giai đoạn hoa</strong>
+        <div class="phase-layout"><div class="phase-fields"><div class="fieldrow"><div><label>Giai đoạn hoa</label><select id="flowerStage"><option>Chưa phân hóa / chưa có hoa</option><option>Mắt cua / mầm hoa</option><option>Nụ hoa phát triển</option><option>Nụ sắp nở</option><option>Hoa nở</option><option>Thụ phấn</option><option>Hoa tàn / đậu trái</option></select></div><div><label>Ngày bắt đầu giai đoạn</label><input id="flowerStart" type="date"><div class="day-count" id="flowerDays">Số ngày: —</div></div></div></div><div class="phase-illustration" id="flowerIllustration"></div></div>
+      </div>
+      <div class="phase-card">
+        <strong>🥭 Giai đoạn trái</strong>
+        <div class="phase-layout"><div class="phase-fields"><div class="fieldrow"><div><label>Giai đoạn trái</label><select id="fruitStage"><option>Chưa có trái</option><option>Trái mới đậu</option><option>Trái non phát triển</option><option>Trái lớn nhanh</option><option>Trái vào giai đoạn hoàn thiện</option><option>Gần thu hoạch</option><option>Đã thu hoạch</option></select></div><div><label>Ngày bắt đầu giai đoạn</label><input id="fruitStart" type="date"><div class="day-count" id="fruitDays">Số ngày: —</div></div></div></div><div class="phase-illustration" id="fruitIllustration"></div></div>
+      </div>
+    </div>
+    <div class="fieldrow"><div><label>Mức độ (1–5)</label><select id="severity"><option value="1">1 - Nhẹ / khỏe</option><option value="2">2 - Hơi bất thường</option><option value="3">3 - Trung bình</option><option value="4">4 - Nặng</option><option value="5">5 - Rất nặng</option></select></div></div>
+    <label>Triệu chứng / sâu bệnh</label><textarea id="symptoms" rows="2" placeholder="VD: vàng lá, cháy mép, xì mủ, rầy…"></textarea>
+    <label>Phân bón / thuốc đã dùng</label><textarea id="treatment" rows="2" placeholder="Tên sản phẩm, hoạt chất, liều lượng, ngày dùng…"></textarea>
+    <label>Việc cần làm tiếp theo</label><textarea id="next" rows="2" placeholder="VD: kiểm tra rễ, theo dõi đọt sau 3 ngày…"></textarea>
+    <div class="fieldrow"><div><label>Ngày hẹn kiểm tra lại</label><input id="followup" type="date"></div><div><label>Sản lượng / ghi chú trái</label><input id="yield" placeholder="VD: 8 trái, ước 15 kg"></div></div>
+    <label>Hình ảnh cây / triệu chứng</label>
+    <div class="photo-box"><input id="photos" type="file" accept="image/*" multiple>
+    <p class="small">Chọn ảnh lá, thân, rễ hoặc vùng bị bệnh (tối đa 5 MB/ảnh).</p><div id="photoGallery" class="photo-gallery"></div></div>
+    <label>Ghi chú khác</label><textarea id="notes" rows="3" placeholder="Ghi thêm thông tin quan sát…"></textarea>
+    <div class="actions"><button class="primary" id="save">Lưu thông tin cây</button><button id="duplicate">Sao chép ghi chú sang cây khác…</button><button id="history">Xem lịch sử</button></div>
+    <div id="historyBox" class="hidden"></div>
+  </div>
+  <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+    <h2>Việc cần kiểm tra</h2><div id="todoList" class="small">Chưa có việc cần kiểm tra.</div>
+  </div>
+</aside>
+</main>
+
+<div id="copyModal" class="copy-modal hidden" role="dialog" aria-modal="true" aria-labelledby="copyTitle">
+ <div class="copy-dialog"><h2 id="copyTitle">Chọn cây nhận ghi chú</h2>
+  <p class="small">Chọn một hoặc nhiều cây, sau đó nhấn “Đồng ý”. Ghi chú, phân bón/thuốc và việc tiếp theo sẽ được sao chép.</p>
+  <div class="copy-tools"><input id="copySearch" placeholder="Lọc mã cây..."><button type="button" id="copySelectAll">Chọn tất cả đang hiện</button><button type="button" id="copyClearAll">Bỏ chọn</button></div>
+  <div id="copyTreeList" class="copy-tree-list"></div>
+  <div class="actions"><button type="button" id="copyCancel">Hủy</button><button type="button" class="primary" id="copyConfirm">Đồng ý</button></div>
+ </div>
+</div>
+
+<footer>Mẹo: dùng mã hàng-cột như A-01, A-02… Sơ đồ này là công cụ ghi chép; tình trạng bệnh cần được xác nhận tại vườn trước khi quyết định xử lý.</footer>
+<script>
+const KEY='durianGardenTracker_v1';
+const statusNames={healthy:'Tốt',watch:'Cần theo dõi',sick:'Sâu bệnh / suy yếu',dead:'Chết / trồng dặm',harvest:'Đang mang trái'};
+const statusEmoji={healthy:'🌿',watch:'👀',sick:'🩹',dead:'⚫',harvest:'🥭'};
+const organLabel={good:'Tốt',watch:'Theo dõi',sick:'Sâu bệnh'};
+function overallStatus(d){const s=[d.leafStatus,d.stemStatus,d.rootStatus,d.flowerStatus,d.fruitStatus];return s.includes('sick')?'sick':s.includes('watch')?'watch':'healthy'}
+function hasFruit(d){return Number(d.fruitCount||0)>0}
+let rows=8, cols=10, selected=null, data={}, historyData={}, pendingPhotos=[], deletedTrees=[], treePositions={}, customTrees=[];
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+function makeId(r,c){return String.fromCharCode(65+r)+'-'+String(c+1).padStart(2,'0')}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x){rows=x.rows||8;cols=x.cols||10;data=x.data||{};historyData=x.history||{};deletedTrees=x.deletedTrees||[];treePositions=x.treePositions||{};customTrees=x.customTrees||[]}}catch(e){}}
+let supabaseClient=null, cloudUser=null, cloudBusy=false;
+function localPayload(){return {rows,cols,data,history:historyData,deletedTrees,treePositions,customTrees}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(localPayload()));}
+function cloudMessage(msg){const el=document.getElementById('cloudStatus');if(el)el.textContent=msg}
+function initSupabase(){
+ const url=localStorage.getItem('durian_sb_url')||$('sbUrl').value.trim();
+ const key=localStorage.getItem('durian_sb_key')||$('sbKey').value.trim();
+ if(!url||!key){cloudMessage('Nhập Project URL và Publishable/anon key rồi nhấn “Lưu cấu hình trên thiết bị”.');return false}
+ if(!window.supabase){cloudMessage('Không tải được thư viện kết nối. Kiểm tra internet rồi tải lại trang.');return false}
+ supabaseClient=window.supabase.createClient(url,key);
+ return true;
+}
+function readCloudConfig(){ $('sbUrl').value=localStorage.getItem('durian_sb_url')||''; $('sbKey').value=localStorage.getItem('durian_sb_key')||''; }
+async function cloudSave(){
+ if(!supabaseClient||!cloudUser){cloudMessage('Hãy cấu hình và đăng nhập trước.');return}
+ cloudBusy=true;cloudMessage('Đang đồng bộ dữ liệu lên đám mây…');
+ try{
+  const payload=localPayload();
+  const {error}=await supabaseClient.from('orchard_data').upsert({user_id:cloudUser.id,payload:payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error)throw error;
+  cloudMessage('Đã đồng bộ thành công lúc '+new Date().toLocaleString('vi-VN')+'. Mở tài khoản này trên thiết bị khác và nhấn “Đăng nhập và tải dữ liệu”.');
+ }catch(e){cloudMessage('Đồng bộ thất bại: '+(e.message||e));}
+ finally{cloudBusy=false}
+}
+async function cloudLoad(){
+ if(!supabaseClient||!cloudUser)return;
+ cloudBusy=true;cloudMessage('Đang tải dữ liệu từ đám mây…');
+ try{
+  const {data:row,error}=await supabaseClient.from('orchard_data').select('payload,updated_at').eq('user_id',cloudUser.id).maybeSingle();
+  if(error)throw error;
+  if(row&&row.payload){
+   if(confirm('Tải dữ liệu đám mây về và thay thế dữ liệu hiện có trên thiết bị này? Nên sao lưu JSON trước nếu có dữ liệu quan trọng.')){
+    rows=row.payload.rows||8;cols=row.payload.cols||10;data=row.payload.data||{};historyData=row.payload.history||{};deletedTrees=row.payload.deletedTrees||[];treePositions=row.payload.treePositions||{};customTrees=row.payload.customTrees||[];
+    persist();selected=null;$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render();
+   }
+   cloudMessage('Đã đọc dữ liệu đám mây'+(row.updated_at?' cập nhật '+new Date(row.updated_at).toLocaleString('vi-VN'):'')+'.');
+  }else{
+   cloudMessage('Tài khoản chưa có dữ liệu đám mây. Nhấn “Đồng bộ ngay” để tải dữ liệu hiện tại lên.');
+  }
+ }catch(e){cloudMessage('Không tải được dữ liệu: '+(e.message||e));}
+ finally{cloudBusy=false}
+}
+async function cloudRegister(){
+ if(!initSupabase())return;
+ const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
+ if(!email||password.length<6){cloudMessage('Nhập email và mật khẩu ít nhất 6 ký tự.');return}
+ const {data,error}=await supabaseClient.auth.signUp({email,password});
+ if(error){cloudMessage('Tạo tài khoản thất bại: '+error.message);return}
+ cloudUser=data.user;
+ cloudMessage(data.session?'Đã tạo tài khoản và đăng nhập. Nhấn Đồng bộ ngay.':'Đã gửi email xác nhận nếu dự án yêu cầu. Xác nhận email rồi đăng nhập.');
+}
+async function cloudLogin(){
+ if(!initSupabase())return;
+ const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+ if(error){cloudMessage('Đăng nhập thất bại: '+error.message);return}
+ cloudUser=data.user;cloudMessage('Đăng nhập thành công: '+email);await cloudLoad();
+}
+async function cloudLogout(){if(supabaseClient)await supabaseClient.auth.signOut();cloudUser=null;cloudMessage('Đã đăng xuất tài khoản đồng bộ.')}
+
+function treeData(id){return data[id]||{id,status:'healthy',date:today(),age:'',stage:'Đi đọt',severity:'1',symptoms:'',treatment:'',next:'',followup:'',yield:'',notes:'',photos:[],leafStatus:'good',stemStatus:'good',rootStatus:'good',flowerStatus:'good',fruitStatus:'good',branchCount:'',fruitCount:'',leafStage:'Nhú mầm / nhú đọt',leafStart:'',flowerStage:'Chưa phân hóa / chưa có hoa',flowerStart:'',fruitStage:'Chưa có trái',fruitStart:''}}
+function defaultPosition(id){
+ const m=id.match(/^([A-Z])-(\d+)$/);
+ if(m)return {x:(Number(m[2])-1)*74+4,y:(m[1].charCodeAt(0)-65)*128+4};
+ return {x:20,y:20};
+}
+function treeIds(){
+ const ids=[];
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const id=makeId(r,c);if(!deletedTrees.includes(id))ids.push(id)}
+ for(const id of customTrees)if(!deletedTrees.includes(id)&&!ids.includes(id))ids.push(id);
+ return ids;
+}
+function render(){
+ const map=$('map');map.innerHTML='';map.style.display='block';
+ const query=$('search').value.trim().toLowerCase(),filter=$('filter').value;
+ const ids=treeIds();let maxX=cols*74+20,maxY=rows*128+20;
+ ids.forEach(id=>{
+  const d=treeData(id),el=document.createElement('button');
+  const pos=treePositions[id]||defaultPosition(id);
+  maxX=Math.max(maxX,pos.x+72);maxY=Math.max(maxY,pos.y+124);
+  el.className='tree '+overallStatus(d)+(selected===id?' selected':'');
+  el.style.position='absolute';el.style.left=pos.x+'px';el.style.top=pos.y+'px';el.style.touchAction='none';el.dataset.treeId=id;
+  if((query&&!id.toLowerCase().includes(query))||(filter!=='all'&&d.status!==filter))el.style.opacity='.18';
+  el.innerHTML=`<span class="emoji">${hasFruit(d)?'🥭':(statusEmoji[overallStatus(d)]||'🌿')}</span><span class="id">${d.id||id}</span><span class="tiny stage-text">Lá: ${organLabel[d.leafStatus||'good']}</span><span class="tiny stage-text">Thân: ${organLabel[d.stemStatus||'good']}</span><span class="tiny stage-text">Rễ: ${organLabel[d.rootStatus||'good']}</span><span class="tiny stage-text">Hoa: ${organLabel[d.flowerStatus||'good']}</span><span class="tiny stage-text">Quả: ${organLabel[d.fruitStatus||'good']}</span><span class="tiny stage-text">${hasFruit(d)?'🥭 '+d.fruitCount+' trái':''}</span>`;
+  el.title=(d.id||id)+' — Kéo thả để đổi vị trí';
+  el.addEventListener('pointerdown',e=>{
+   if(e.button!==0)return;
+   e.stopPropagation();e.preventDefault();
+   const startX=e.clientX,startY=e.clientY,origX=pos.x,origY=pos.y;
+   let moved=false;
+   el.setPointerCapture(e.pointerId);
+   const move=ev=>{
+    const dx=(ev.clientX-startX)/mapScale(),dy=(ev.clientY-startY)/mapScale();
+    if(Math.abs(dx)+Math.abs(dy)>4)moved=true;
+    if(moved){const x=Math.max(0,origX+dx),y=Math.max(0,origY+dy);el.style.left=x+'px';el.style.top=y+'px';map.style.width=Math.max(maxX,x+80)+'px';map.style.height=Math.max(maxY,y+130)+'px';treePositions[id]={x,y}}
+   };
+   const up=ev=>{
+    el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);
+    if(moved){persist();if(cloudUser)cloudSave();el.dataset.dragged='1';setTimeout(()=>delete el.dataset.dragged,100)}
+    else selectTree(id);
+   };
+   el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);
+  });
+  el.onclick=e=>{if(el.dataset.dragged){e.preventDefault();e.stopPropagation();return}selectTree(id)};
+  map.appendChild(el);
+ });
+ map.style.width=maxX+'px';map.style.height=maxY+'px';
+ const counts={healthy:0,watch:0,sick:0,dead:0,harvest:0};let visibleCount=0;
+ ids.forEach(id=>{visibleCount++;const s=treeData(id).status;counts[s]=(counts[s]||0)+1});
+ $('stats').innerHTML=`<div class="stat"><b>${visibleCount}</b><span>Tổng số cây</span></div><div class="stat"><b>${counts.healthy}</b><span>Cây tốt</span></div><div class="stat"><b>${counts.watch}</b><span>Cần theo dõi</span></div><div class="stat"><b>${counts.sick}</b><span>Sâu bệnh / suy yếu</span></div>`;
+ renderTodos();
+}
+function mapScale(){const m=$('map');const t=getComputedStyle(m).transform;if(!t||t==='none')return 1;const a=t.match(/^matrix\(([^,]+)/);return a?Number(a[1])||1:1}
+const fields=['treeId','date','age','stage','severity','symptoms','treatment','next','followup','yield','notes','leafStage','leafStart','flowerStage','flowerStart','fruitStage','fruitStart','leafStatus','stemStatus','rootStatus','flowerStatus','fruitStatus','branchCount','fruitCount'];
+const keys={treeId:'id',date:'date',age:'age',stage:'stage',severity:'severity',symptoms:'symptoms',treatment:'treatment',next:'next',followup:'followup',yield:'yield',notes:'notes',leafStage:'leafStage',leafStart:'leafStart',flowerStage:'flowerStage',flowerStart:'flowerStart',fruitStage:'fruitStage',fruitStart:'fruitStart',leafStatus:'leafStatus',stemStatus:'stemStatus',rootStatus:'rootStatus',flowerStatus:'flowerStatus',fruitStatus:'fruitStatus',branchCount:'branchCount',fruitCount:'fruitCount'};
+function selectTree(id){selected=id;const d={...treeData(id),...{branchCount:treeData(id).branchCount??'',fruitCount:treeData(id).fruitCount??'',leafStatus:treeData(id).leafStatus||'good',stemStatus:treeData(id).stemStatus||'good',rootStatus:treeData(id).rootStatus||'good',flowerStatus:treeData(id).flowerStatus||'good',fruitStatus:treeData(id).fruitStatus||'good',leafStage:treeData(id).leafStage||'Nhú mầm / nhú đọt',flowerStage:treeData(id).flowerStage||'Chưa phân hóa / chưa có hoa',fruitStage:treeData(id).fruitStage||'Chưa có trái'}};$('detailTitle').textContent='Cây '+id;$('detailHint').classList.add('hidden');$('editor').classList.remove('hidden');fields.forEach(f=>$(f).value=d[keys[f]]??'');pendingPhotos=(d.photos||[]).slice();renderPhotos();$('photos').value='';updatePhaseDays();$('historyBox').classList.add('hidden');render()}
+function getForm(){let d={};fields.forEach(f=>d[keys[f]]=$(f).value.trim());d.photos=pendingPhotos.slice();
+ const states=[d.leafStatus,d.stemStatus,d.rootStatus,d.flowerStatus,d.fruitStatus].filter(Boolean);
+ d.status=states.includes('sick')?'sick':states.includes('watch')?'watch':'healthy';
+ return d}
+
+const stageArtwork={
+ leaf:{
+  'Nhú mầm / nhú đọt':{url:'https://vidanvn.com/oamaglah/2020/12/la_sau_rieng.jpg',title:'Đọt non màu đồng',desc:'Ảnh thực tế đọt non sầu riêng',source:'Kỹ thuật chặn đọt sầu riêng - PUCKA',link:'https://puckatech.com/ky-thuat-chan-dot-sau-rieng-hieu-qua/'},
+  'Lá non màu đồng':{url:'https://bizweb.dktcdn.net/thumb/grande/100/428/240/articles/41-11-untitled-1.png?v=1669792934997',title:'Lá non đang phát triển',desc:'Lá non mềm, màu sáng hơn lá già',source:'Nông Dược Bích Trâm',link:'https://nongduocbichtram.vn/ba-van-de-quan-trong-khi-cham-soc-coi-dot-cuoi-cho-cay-sau-rieng'},
+  'Lá mở gần hết':{url:'https://bizweb.dktcdn.net/thumb/grande/100/428/240/articles/41-11-untitled-1.png?v=1669792934997',title:'Lá đang mở',desc:'Quan sát độ mở và màu lá thực tế',source:'Nông Dược Bích Trâm',link:'https://nongduocbichtram.vn/ba-van-de-quan-trong-khi-cham-soc-coi-dot-cuoi-cho-cay-sau-rieng'},
+  'Lá chuyển xanh / lá lụa':{url:'https://upload.wikimedia.org/wikipedia/commons/a/af/Durian_leaves.jpg',title:'Lá chuyển xanh',desc:'Lá sầu riêng sau khi mở phiến',source:'DXLINH / Wikimedia Commons (Public Domain)',link:'https://commons.wikimedia.org/wiki/File:Durian_leaves.jpg'},
+  'Lá già xanh đậm':{url:'https://upload.wikimedia.org/wikipedia/commons/a/af/Durian_leaves.jpg',title:'Lá già xanh đậm',desc:'Lá trưởng thành màu xanh đậm',source:'DXLINH / Wikimedia Commons (Public Domain)',link:'https://commons.wikimedia.org/wiki/File:Durian_leaves.jpg'}
+ },
+ flower:{
+  'Chưa phân hóa / chưa có hoa':{url:'https://upload.wikimedia.org/wikipedia/commons/a/af/Durian_leaves.jpg',title:'Tán lá trước khi ra hoa',desc:'Ảnh tham khảo lá; chưa có ảnh hoa ở giai đoạn này',source:'DXLINH / Wikimedia Commons (Public Domain)',link:'https://commons.wikimedia.org/wiki/File:Durian_leaves.jpg'},
+  'Mắt cua / mầm hoa':{url:'https://bizweb.dktcdn.net/100/428/240/files/cach-lam-bong-sau-rieng-vu-thuan-o-tay-nguyen-7.jpg?v=1708235518498',title:'Mắt cua / mầm hoa',desc:'Chùm mầm hoa mới hình thành trên cành',source:'Nông Dược Bích Trâm',link:'https://nongduocbichtram.vn/cach-lam-bong-sau-rieng-vu-thuan-o-tay-nguyen'},
+  'Nụ hoa phát triển':{url:'https://bizweb.dktcdn.net/100/428/240/files/giai-doan-nuoi-bong-sau-rieng-3-dieu-ba-con-nhat-dinh-phai-nho-1.jpg?v=1705146565698',title:'Nụ hoa phát triển',desc:'Chùm nụ xanh lớn dần',source:'Nông Dược Bích Trâm',link:'https://nongduocbichtram.vn/giai-doan-nuoi-bong-sau-rieng-3-dieu-ba-con-nhat-dinh-phai-nho'},
+  'Nụ sắp nở':{url:'https://nhatnonggroup.com/wp-content/uploads/2023/02/sau-rieng-xo-nhuy-nhatnonggroup-com.jpg',title:'Nụ sắp nở',desc:'Nụ hoa kéo dài, chuẩn bị bung cánh',source:'Nhật Nông Group',link:'https://nhatnonggroup.com/truoc-khi-sau-rieng-xo-nhuy-can-phai-lam-gi/'},
+  'Hoa nở':{url:'https://bizweb.dktcdn.net/100/422/567/files/hoa.png?v=1642128623334',title:'Hoa sầu riêng nở',desc:'Hoa màu kem với nhiều nhị dài',source:'Cây Giống Cần Thơ',link:'https://caygiongcantho.vn/ky-thuat-xu-ly-ra-hoa-sau-rieng'},
+  'Thụ phấn':{url:'https://agrinovietnam.com/upload/elfinder/Cung%20c%E1%BA%A5p%20dinh%20d%C6%B0%E1%BB%A1ng%20t%C4%83ng%20%C4%91%E1%BA%ADu%20tr%C3%A1i%20c%C3%B9ng%20b%E1%BB%99%203%20Agrino.jpg',title:'Hoa và chùm nụ',desc:'Ảnh thực tế chùm hoa; dùng để nhận diện giai đoạn hoa',source:'Agrino Việt Nam',link:'https://agrinovietnam.com/bien-phap-giup-sau-rieng-dau-nhieu-trai'},
+  'Hoa tàn / đậu trái':{url:'https://agrinovietnam.com/upload/elfinder/Nguy%C3%AAn%20nh%C3%A2n%20s%E1%BA%A7u%20ri%C3%AAng%20r%E1%BB%A5ng%20tr%C3%A1i%20non.jpg',title:'Trái mới hình thành',desc:'Bầu trái non sau khi hoa tàn',source:'Agrino Việt Nam',link:'https://agrinovietnam.com/dau-trai-100-voi-bo-3-chong-soc-dau-trai-to-cuong'}
+ },
+ fruit:{
+  'Chưa có trái':{url:'https://asset.kompas.com/crops/dUQp_9HqHvNQyhftUdlc0zrUk1E%3D/0x0%3A1000x667/1200x800/data/photo/2020/02/24/5e538c6e75836.jpg',title:'Sầu riêng trên cây',desc:'Ảnh tham khảo quả trên cây trước thu hoạch',source:'Kompas Travel',link:'https://travel.kompas.com/read/2020/02/24/160100527/mengapa-durian-jatuh-dari-pohon-lebih-lezat-?page=all'},
+  'Trái mới đậu':{url:'https://agrinovietnam.com/upload/elfinder/Nguy%C3%AAn%20nh%C3%A2n%20s%E1%BA%A7u%20ri%C3%AAng%20r%E1%BB%A5ng%20tr%C3%A1i%20non.jpg',title:'Trái non mới đậu',desc:'Quả nhỏ, gai xanh sau khi đậu trái',source:'Agrino Việt Nam',link:'https://agrinovietnam.com/dau-trai-100-voi-bo-3-chong-soc-dau-trai-to-cuong'},
+  'Trái non phát triển':{url:'https://file.hstatic.net/1000135505/file/nuoi-trai-sau-rieng-tap-doan-vinasa-com-1_bbbc?'.replace('_bbbc?','_bbc?'),title:'Trái đang phát triển',desc:'Quả non lớn dần trên cành',source:'VLife',link:'https://vlife.com.vn/blogs/news/dinh-duong-sau-rieng-giai-doan-nuoi-trai'},
+  'Trái lớn nhanh':{url:'https://file.hstatic.net/1000135505/file/nuoi-trai-sau-rieng-tap-doan-vinasa-com-1_bbbc?'.replace('_bbbc?','_bbc?'),title:'Trái lớn nhanh',desc:'Quả phát triển kích thước và gai rõ hơn',source:'VLife',link:'https://vlife.com.vn/blogs/news/dinh-duong-sau-rieng-giai-doan-nuoi-trai'},
+  'Trái vào giai đoạn hoàn thiện':{url:'https://www.hugaplant.com/cdn/shop/files/MAIN_5.png?v=1688629242&width=1080',title:'Trái gần đạt kích thước',desc:'Quả lớn trên cây trước khi thu hoạch',source:'Hug A Plant',link:'https://www.hugaplant.com/products/durian-durio-fruit-live-plant-home-garden'},
+  'Gần thu hoạch':{url:'https://asset.kompas.com/crops/dUQp_9HqHvNQyhftUdlc0zrUk1E%3D/0x0%3A1000x667/1200x800/data/photo/2020/02/24/5e538c6e75836.jpg',title:'Quả gần thu hoạch',desc:'Quả lớn treo trên cành',source:'Kompas Travel',link:'https://travel.kompas.com/read/2020/02/24/160100527/mengapa-durian-jatuh-dari-pohon-lebih-lezat-?page=all'},
+  'Đã thu hoạch':{url:'https://www.hugaplant.com/cdn/shop/files/MAIN_5.png?v=1688629242&width=1080',title:'Quả sầu riêng trưởng thành',desc:'Ảnh tham khảo quả trưởng thành',source:'Hug A Plant',link:'https://www.hugaplant.com/products/durian-durio-fruit-live-plant-home-garden'}
+ }
+};
+function renderStageIllustration(type){
+ const select=$(type+'Stage'),box=$(type+'Illustration');if(!select||!box)return;
+ const item=(stageArtwork[type]||{})[select.value]||null;
+ if(!item){box.innerHTML='<div class="art-title">Chọn giai đoạn để xem ảnh</div>';return}
+ box.innerHTML=`<img class="real-stage-photo" src="${item.url}" alt="${item.title}" loading="lazy" referrerpolicy="no-referrer"><div class="art-title">${item.title}</div><div class="art-desc">${item.desc}</div><a class="photo-source" href="${item.link}" target="_blank" rel="noopener noreferrer">Nguồn: ${item.source}</a>`;
+ const img=box.querySelector('img');img.onerror=()=>{img.alt='Không tải được ảnh từ nguồn ngoài';img.style.display='none';const err=document.createElement('div');err.className='art-desc';err.textContent='Không tải được ảnh. Mở liên kết nguồn để xem ảnh.';box.insertBefore(err,box.firstChild)};
+}
+function refreshStageIllustrations(){['leaf','flower','fruit'].forEach(type=>renderStageIllustration(type))}
+
+function elapsedDays(dateText){if(!dateText)return null;const start=new Date(dateText+'T00:00:00');if(Number.isNaN(start.getTime()))return null;const now=new Date();now.setHours(0,0,0,0);return Math.max(0,Math.floor((now-start)/86400000)+1)}
+function updatePhaseDays(){[['leafStart','leafDays'],['flowerStart','flowerDays'],['fruitStart','fruitDays']].forEach(([input,out])=>{const n=elapsedDays($(input).value);$(out).textContent='Số ngày ở giai đoạn này: '+(n===null?'chưa nhập ngày':n+' ngày')})}
+function renderPhotos(){const g=$('photoGallery');g.innerHTML='';pendingPhotos.forEach((src,i)=>{const item=document.createElement('div');item.className='photo-item';const img=document.createElement('img');img.src=src;img.alt='Ảnh cây '+(selected||'');const b=document.createElement('button');b.type='button';b.textContent='Xóa ảnh';b.onclick=()=>{pendingPhotos.splice(i,1);renderPhotos()};item.append(img,b);g.appendChild(item)});if(!pendingPhotos.length)g.innerHTML='<div class="small">Chưa có ảnh nào được thêm.</div>'}
+$('photos').addEventListener('change',async e=>{for(const file of Array.from(e.target.files||[])){if(!file.type.startsWith('image/'))continue;if(file.size>5*1024*1024){alert('Ảnh '+file.name+' lớn hơn 5 MB.');continue}try{const src=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});pendingPhotos.push(src)}catch(err){alert('Không đọc được ảnh '+file.name)}}renderPhotos();e.target.value=''})
+function save(){
+ if(!selected)return;const old=treeData(selected),d=getForm();if(!d.id){alert('Vui lòng nhập mã cây.');return}
+ const newId=d.id.toUpperCase().replace(/\s+/g,'');const oldKey=selected;const isCustom=customTrees.includes(oldKey);
+ const duplicateKey=treeIds().find(key=>key!==oldKey&&(treeData(key).id||key).toUpperCase()===newId);
+ if(duplicateKey){alert('Mã cây này đang được dùng bởi cây '+(treeData(duplicateKey).id||duplicateKey)+'. Hãy nhập mã khác.');return}
+ d.id=newId;
+ historyData[newId]=historyData[newId]||[];
+ if(old.date||old.status){const snapshot={...old,savedAt:new Date().toISOString(),savedOn:today()};const sig=JSON.stringify(snapshot);if(!historyData[newId].length||JSON.stringify(historyData[newId][0])!==sig)historyData[newId].unshift(snapshot)}
+ historyData[newId]=historyData[newId].slice(0,500);
+ if(isCustom){delete data[oldKey];data[newId]=d;customTrees=customTrees.map(x=>x===oldKey?newId:x);if(treePositions[oldKey]&&oldKey!==newId){treePositions[newId]=treePositions[oldKey];delete treePositions[oldKey]}if(deletedTrees.includes(oldKey))deletedTrees=deletedTrees.map(x=>x===oldKey?newId:x);selected=newId;}
+ else {data[oldKey]=d;selected=oldKey;}
+ persist();selectTree(selected);render();if(cloudUser)cloudSave();alert('Đã lưu thông tin cây. Mã hiển thị trên sơ đồ: '+newId)
+}
+function renderTodos(){
+ const items=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const id=makeId(r,c),d=treeData(id);if(d.status==='sick'||d.status==='watch'||d.status==='dead'||(d.followup&&d.followup<=today()))items.push({id,d})}
+ $('todoList').innerHTML=items.length?items.sort((a,b)=>(a.d.followup||'9999').localeCompare(b.d.followup||'9999')).slice(0,15).map(({id,d})=>`<div class="record"><strong><a href="#" data-id="${id}">${id}</a> — ${statusNames[d.status]}</strong><div>${d.next||d.symptoms||'Chưa ghi việc cần làm'}</div><div class="small">${d.followup?'Hẹn kiểm tra: '+d.followup:''}</div></div>`).join(''):'Không có cây nào đang được đánh dấu cần kiểm tra.';
+ $('todoList').querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();selectTree(a.dataset.id)})
+}
+$('save').onclick=save;['leafStart','flowerStart','fruitStart'].forEach(id=>$(id).addEventListener('change',updatePhaseDays));
+$('search').oninput=render;$('filter').onchange=render;
+$('addRow').onclick=()=>{if(rows>=26){alert('Tối đa 26 hàng (A–Z).');return}rows++;persist();render();if(cloudUser)cloudSave()};
+$('addCol').onclick=()=>{if(cols>=40){alert('Tối đa 40 cột.');return}cols++;persist();render();if(cloudUser)cloudSave()};
+$('addSingleTree').onclick=()=>{
+ let id=prompt('Nhập mã cho cây mới (ví dụ: CAY-LE-01 hoặc K-01):');if(!id)return;
+ id=id.toUpperCase().replace(/\s+/g,'');
+ if(!/^[A-Z0-9_-]{1,24}$/.test(id)){alert('Mã cây chỉ gồm chữ, số, dấu gạch ngang hoặc gạch dưới.');return}
+ if(treeIds().includes(id)||data[id]){alert('Mã cây này đã tồn tại. Hãy nhập mã khác.');return}
+ customTrees.push(id);data[id]={...treeData(id),id};
+ const p=prompt('Vị trí ban đầu theo dạng x,y tính bằng pixel, hoặc để trống để đặt cạnh sơ đồ (ví dụ: 300,150):','');
+ if(p&&/^\s*\d+\s*,\s*\d+\s*$/.test(p)){const [x,y]=p.split(',').map(Number);treePositions[id]={x,y}}
+ else {const ids=treeIds().filter(x=>x!==id);const last=ids.map(x=>treePositions[x]||defaultPosition(x)).reduce((a,b)=>({x:Math.max(a.x,b.x),y:Math.max(a.y,b.y)}),{x:0,y:0});treePositions[id]={x:last.x+80,y:last.y}}
+ persist();render();selectTree(id);if(cloudUser)cloudSave();
+};
+$('history').onclick=()=>{
+ const h=historyData[selected]||[];
+ $('historyBox').classList.remove('hidden');
+ $('historyBox').innerHTML='<h3>Lịch sử ghi nhận — '+selected+'</h3>'+
+ '<p class="small">Mỗi lần lưu sẽ giữ lại bản ghi trước đó để so sánh theo ngày. Bản ghi mới nhất nằm trên cùng.</p>'+
+ (h.length?h.map((x,i)=>`<div class="record"><strong>${x.savedAt?new Date(x.savedAt).toLocaleString('vi-VN'):(x.date||'Không rõ ngày')} — ${x.id||selected}</strong><div><span class="statusbadge">${statusNames[x.status]||x.status||'Chưa rõ'}</span> <span class="statusbadge">${x.stage||''}</span></div><div class="small">Tuổi cây: ${x.age||'Chưa ghi'} năm · Lá: ${x.leafStage||'Chưa ghi'} (${x.leafStart||'chưa có ngày'}) · Hoa: ${x.flowerStage||'Chưa ghi'} (${x.flowerStart||'chưa có ngày'}) · Trái: ${x.fruitStage||'Chưa ghi'} (${x.fruitStart||'chưa có ngày'})</div><div>${x.symptoms||'Không ghi triệu chứng'}</div><div class="small">Phân bón/thuốc: ${x.treatment||'Chưa ghi'}<br>Việc tiếp theo: ${x.next||'Chưa ghi'}${x.followup?'<br>Hẹn kiểm tra: '+x.followup:''}</div></div>`).join(''):'Chưa có lịch sử cũ. Từ lần cập nhật tiếp theo, phần mềm sẽ lưu lại trạng thái trước đó để theo dõi.')+
+ `<div class="actions"><button id="exportHistory">Xuất lịch sử cây này (CSV)</button></div>`;
+ const ex=$('exportHistory');if(ex)ex.onclick=()=>{
+  const cols=['savedAt','id','date','status','age','stage','leafStage','leafStart','flowerStage','flowerStart','fruitStage','fruitStart','symptoms','treatment','next','followup','yield','notes'];
+  const csv=[cols.join(','),...h.map(o=>cols.map(k=>'"'+String(o[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');
+  download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),'lich-su-'+selected+'.csv');
+ };
+};
+function renderCopyTreeChoices(){const list=$('copyTreeList'),q=$('copySearch').value.trim().toLowerCase();list.innerHTML='';treeIds().forEach(key=>{if(key===selected)return;const label=treeData(key).id||key;if(!label.toLowerCase().includes(q))return;const row=document.createElement('label');row.className='copy-tree-option';const cb=document.createElement('input');cb.type='checkbox';cb.value=key;cb.checked=false;const span=document.createElement('span');span.textContent=label;row.append(cb,span);list.appendChild(row)});if(!list.children.length)list.innerHTML='<span class="small">Không có cây phù hợp.</span>'}
+function closeCopyModal(){$('copyModal').classList.add('hidden')}
+$('duplicate').onclick=()=>{if(!selected)return;$('copySearch').value='';renderCopyTreeChoices();$('copyModal').classList.remove('hidden')};
+$('copySearch').addEventListener('input',renderCopyTreeChoices);
+$('copySelectAll').onclick=()=>{$('copyTreeList').querySelectorAll('input[type=checkbox]').forEach(cb=>cb.checked=true)};
+$('copyClearAll').onclick=()=>{$('copyTreeList').querySelectorAll('input[type=checkbox]').forEach(cb=>cb.checked=false)};
+$('copyCancel').onclick=closeCopyModal;
+$('copyModal').addEventListener('click',e=>{if(e.target===$('copyModal'))closeCopyModal()});
+$('copyConfirm').onclick=()=>{const targets=[...$('copyTreeList').querySelectorAll('input[type=checkbox]:checked')].map(cb=>cb.value);if(!targets.length){alert('Hãy chọn ít nhất một cây.');return}const src=getForm();targets.forEach(key=>{const d=treeData(key);d.notes=src.notes;d.treatment=src.treatment;d.next=src.next;data[key]=d});persist();render();if(cloudUser)cloudSave();closeCopyModal();alert('Đã sao chép ghi chú, phân bón/thuốc và việc tiếp theo sang '+targets.map(key=>treeData(key).id||key).join(', '))};
+$('export').onclick=()=>{const all=treeIds().map(id=>treeData(id));const headers=['id','date','status','age','stage','severity','symptoms','treatment','next','followup','yield','notes'];const csv=[headers.join(','),...all.map(o=>headers.map(k=>'"'+String(o[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),'so-do-sau-rieng.csv')};
+$('backup').onclick=()=>download(new Blob([JSON.stringify({rows,cols,data,history:historyData,deletedTrees,treePositions,customTrees},null,2)],{type:'application/json'}),'sao-luu-vuon-sau-rieng.json');
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
+$('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x.data||!x.rows||!x.cols)throw Error();rows=x.rows;cols=x.cols;data=x.data;historyData=x.history||{};deletedTrees=x.deletedTrees||[];treePositions=x.treePositions||{};customTrees=x.customTrees||[];persist();selected=null;$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render();alert('Khôi phục dữ liệu thành công.')}catch(err){alert('Tệp JSON không đúng định dạng sao lưu của phần mềm.')}e.target.value=''};
+$('reset').onclick=()=>{if(confirm('Xóa toàn bộ dữ liệu đã lưu trên trình duyệt này? Hãy sao lưu trước nếu cần.')){localStorage.removeItem(KEY);rows=8;cols=10;data={};historyData={};deletedTrees=[];treePositions={};customTrees=[];selected=null;$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render()}};
+
+function initVietnameseDatePickers(){
+ const monthNames=['Tháng Một','Tháng Hai','Tháng Ba','Tháng Tư','Tháng Năm','Tháng Sáu','Tháng Bảy','Tháng Tám','Tháng Chín','Tháng Mười','Tháng Mười Một','Tháng Mười Hai'];
+ const weekdays=['T2','T3','T4','T5','T6','T7','CN'];
+ const pad=n=>String(n).padStart(2,'0');
+ const iso=(y,m,d)=>`${y}-${pad(m)}-${pad(d)}`;
+ const parse=v=>{if(!v)return null;const a=v.split('-').map(Number);return a.length===3?new Date(a[0],a[1]-1,a[2]):null};
+ const fmt=v=>{const d=parse(v);return d?`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`:''};
+ document.querySelectorAll('input[type="date"]').forEach(input=>{
+   if(input.dataset.vnPicker==='1')return;
+   input.dataset.vnPicker='1';
+   const wrap=document.createElement('div');wrap.className='date-vn-wrap';
+   const display=document.createElement('button');display.type='button';display.className='date-vn-display';display.textContent=fmt(input.value)||'Chọn ngày';
+   const icon=document.createElement('button');icon.type='button';icon.className='date-vn-button';icon.textContent='📅';icon.setAttribute('aria-label','Mở lịch');
+   const popup=document.createElement('div');popup.className='date-vn-popup';popup.hidden=true;
+   input.insertAdjacentElement('afterend',wrap);wrap.append(display,icon,popup);input.style.display='none';
+   let view=parse(input.value)||new Date();view=new Date(view.getFullYear(),view.getMonth(),1);
+   function render(){
+     popup.innerHTML='';
+     const head=document.createElement('div');head.className='date-vn-head';
+     const prev=document.createElement('button');prev.type='button';prev.textContent='‹';prev.title='Tháng trước';
+     const title=document.createElement('div');title.className='date-vn-title';title.textContent=monthNames[view.getMonth()]+' '+view.getFullYear();
+     const next=document.createElement('button');next.type='button';next.textContent='›';next.title='Tháng sau';
+     prev.onclick=()=>{view.setMonth(view.getMonth()-1);render()};next.onclick=()=>{view.setMonth(view.getMonth()+1);render()};
+     head.append(prev,title,next);popup.append(head);
+     const grid=document.createElement('div');grid.className='date-vn-grid';
+     weekdays.forEach(w=>{const e=document.createElement('div');e.className='date-vn-week';e.textContent=w;grid.append(e)});
+     const first=new Date(view.getFullYear(),view.getMonth(),1);
+     const offset=(first.getDay()+6)%7;
+     const start=new Date(view.getFullYear(),view.getMonth(),1-offset);
+     const today=new Date();today.setHours(0,0,0,0);
+     for(let i=0;i<42;i++){
+       const day=new Date(start);day.setDate(start.getDate()+i);
+       const b=document.createElement('button');b.type='button';b.className='date-vn-day';b.textContent=day.getDate();
+       if(day.getMonth()!==view.getMonth())b.classList.add('other');
+       if(day.getTime()===today.getTime())b.classList.add('today');
+       if(input.value===iso(day.getFullYear(),day.getMonth()+1,day.getDate()))b.classList.add('chosen');
+       b.onclick=()=>{input.value=iso(day.getFullYear(),day.getMonth()+1,day.getDate());display.textContent=fmt(input.value);input.dispatchEvent(new Event('change',{bubbles:true}));popup.hidden=true};
+       grid.append(b);
+     }
+     popup.append(grid);
+     const foot=document.createElement('div');foot.className='date-vn-foot';
+     const clear=document.createElement('button');clear.type='button';clear.textContent='Xóa ngày';
+     clear.onclick=()=>{input.value='';display.textContent='Chọn ngày';input.dispatchEvent(new Event('change',{bubbles:true}));popup.hidden=true};
+     const todayBtn=document.createElement('button');todayBtn.type='button';todayBtn.textContent='Hôm nay';
+     todayBtn.onclick=()=>{const d=new Date();view=new Date(d.getFullYear(),d.getMonth(),1);input.value=iso(d.getFullYear(),d.getMonth()+1,d.getDate());display.textContent=fmt(input.value);input.dispatchEvent(new Event('change',{bubbles:true}));popup.hidden=true};
+     foot.append(clear,todayBtn);popup.append(foot);
+   }
+   function placePopup(){
+     const r=wrap.getBoundingClientRect(),w=Math.min(300,window.innerWidth-16);
+     popup.style.width=w+'px';popup.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';
+     popup.style.top=Math.max(8,Math.min(r.bottom+4,window.innerHeight-Math.min(popup.scrollHeight||390,window.innerHeight-16)-8))+'px';
+   }
+   function toggle(){popup.hidden=!popup.hidden;if(!popup.hidden){const d=parse(input.value)||new Date();view=new Date(d.getFullYear(),d.getMonth(),1);render();placePopup()}}
+   display.onclick=toggle;icon.onclick=toggle;
+   input.addEventListener('change',()=>{display.textContent=fmt(input.value)||'Chọn ngày'});
+   window.addEventListener('resize',()=>{if(!popup.hidden)placePopup()});
+   window.addEventListener('scroll',()=>{if(!popup.hidden)placePopup()},true);
+   document.addEventListener('click',e=>{if(!wrap.contains(e.target)&&!popup.contains(e.target))popup.hidden=true});
+ });
+}
+
+initVietnameseDatePickers();
+$('cloudConfig').onclick=()=>{const url=$('sbUrl').value.trim(),key=$('sbKey').value.trim();if(!url.startsWith('https://')||!key){cloudMessage('Nhập Project URL HTTPS và Publishable/anon key hợp lệ.');return}localStorage.setItem('durian_sb_url',url);localStorage.setItem('durian_sb_key',key);initSupabase();cloudMessage('Đã lưu cấu hình trên thiết bị này. Tiếp theo tạo tài khoản hoặc đăng nhập.');};
+$('cloudRegister').onclick=cloudRegister;
+$('cloudLogin').onclick=cloudLogin;
+$('cloudSync').onclick=cloudSave;
+$('cloudLogout').onclick=cloudLogout;
+readCloudConfig();
+
+$('deleteTree').onclick=()=>{
+ if(!selected){alert('Hãy chọn cây trên sơ đồ trước.');return}
+ const id=selected;
+ if(!confirm('Xóa cây '+id+' khỏi sơ đồ và xóa hồ sơ/lịch sử của cây này? Hãy sao lưu dữ liệu trước nếu cần.'))return;
+ deletedTrees=[...new Set([...deletedTrees,id])];delete data[id];delete historyData[id];
+ selected=null;$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');
+ persist();render();if(cloudUser)cloudSave();
+};
+function initMapPanZoom(){
+ const viewport=$('mapViewport'),map=$('map');if(!viewport||!map||viewport.dataset.panzoom==='1')return;
+ viewport.dataset.panzoom='1';
+ let scale=1,tx=0,ty=0,dragging=false,startX=0,startY=0,origX=0,origY=0,moved=false;
+ const apply=()=>{map.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;$('zoomReset').textContent=Math.round(scale*100)+'%'};
+ $('zoomIn').onclick=()=>{scale=Math.min(2.5,scale+0.1);apply()};
+ $('zoomOut').onclick=()=>{scale=Math.max(0.4,scale-0.1);apply()};
+ $('zoomReset').onclick=()=>{scale=1;tx=0;ty=0;apply()};
+ viewport.addEventListener('wheel',e=>{
+   if(e.ctrlKey||e.deltaY!==0){e.preventDefault();const rect=viewport.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;
+     const next=Math.max(.4,Math.min(2.5,scale*(e.deltaY<0?1.08:.92)));
+     tx=mx-(mx-tx)*(next/scale);ty=my-(my-ty)*(next/scale);scale=next;apply();
+   }
+ },{passive:false});
+ let suppressNextClick=false;
+ viewport.addEventListener('pointerdown',e=>{
+   if(e.button!==0)return;
+   // Allow dragging to begin on a tree tile too; a simple click still opens that tree.
+   dragging=true;moved=false;startX=e.clientX;startY=e.clientY;origX=tx;origY=ty;
+   viewport.classList.add('dragging');
+   // Không capture pointer vào viewport: nếu capture, click sẽ mất target là ô cây.
+ });
+ viewport.addEventListener('pointermove',e=>{
+   if(!dragging)return;
+   const dx=e.clientX-startX,dy=e.clientY-startY;
+   if(Math.abs(dx)+Math.abs(dy)>5)moved=true;
+   if(moved){tx=origX+dx;ty=origY+dy;apply()}
+ });
+ viewport.addEventListener('click',e=>{
+   if(suppressNextClick){e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();suppressNextClick=false}
+ },true);
+ const stop=()=>{
+   if(dragging&&moved)suppressNextClick=true;
+   dragging=false;viewport.classList.remove('dragging');
+ };
+ viewport.addEventListener('pointerup',stop);viewport.addEventListener('pointercancel',stop);
+ apply();
+}
+
+load();render();initMapPanZoom();refreshStageIllustrations();['leafStage','flowerStage','fruitStage'].forEach(id=>$(id).addEventListener('change',refreshStageIllustrations));
+</script>
+</body>
+</html>

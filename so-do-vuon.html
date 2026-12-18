@@ -311,7 +311,7 @@ function render(){
   if((query&&!id.toLowerCase().includes(query))||(filter!=='all'&&d.status!==filter))el.style.opacity='.18';
   el.innerHTML=`<span class="emoji">${hasFruit(d)?'🥭':(statusEmoji[overallStatus(d)]||'🌿')}</span><span class="id">${d.id||id}</span><span class="tiny stage-text">Lá: ${organLabel[d.leafStatus||'good']}</span><span class="tiny stage-text">Thân: ${organLabel[d.stemStatus||'good']}</span><span class="tiny stage-text">Rễ: ${organLabel[d.rootStatus||'good']}</span><span class="tiny stage-text">Hoa: ${organLabel[d.flowerStatus||'good']}</span><span class="tiny stage-text">Quả: ${organLabel[d.fruitStatus||'good']}</span><span class="tiny stage-text">${hasFruit(d)?'🥭 '+d.fruitCount+' trái':''}</span>`;
   el.title=(d.id||id)+' — Chạm để mở thông tin cây';
-  el.onclick=e=>{if(el.dataset.dragged){e.preventDefault();e.stopPropagation();return}selectTree(id)};
+  el.onclick=e=>{e.preventDefault();e.stopPropagation()};
   map.appendChild(el);
  });
  map.style.width=maxX+'px';map.style.height=maxY+'px';
@@ -524,17 +524,21 @@ function initMapPanZoom(){
  const setMoveMode=on=>{moveMode=!!on;moveBtn.textContent=moveMode?'Xong':'Di chuyển';moveBtn.classList.toggle('primary',moveMode);$('moveModeHint').textContent=moveMode?'Đang bật di chuyển cây: kéo cây bằng 1 ngón · Dùng 2 ngón để thu phóng · Nhấn “Xong” để khóa vị trí cây':'Kéo nền để di chuyển sơ đồ · Bật “Di chuyển” để kéo cây đến vị trí khác · Dùng 2 ngón để thu phóng';viewport.classList.toggle('move-mode',moveMode)};
  moveBtn.onclick=()=>setMoveMode(!moveMode);
  // Safari touch: one finger on background pans; one finger on a tree moves it only in move mode; two fingers always zoom.
- let gesture=null,pinchStart=0,pinchScale=1,pinchMid={x:0,y:0};
+ let gesture=null,pinchStart=0,pinchScale=1,pinchMid={x:0,y:0},lastTapId=null,lastTapTime=0;
  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
  const point=t=>({x:t[0].clientX,y:t[0].clientY});
  const treeAt=e=>{const node=e.target;return node&&node.closest?node.closest('.tree'):null};
+ viewport.style.touchAction='none';
+ viewport.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+ viewport.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
+ viewport.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});
  viewport.addEventListener('contextmenu',e=>e.preventDefault());
  viewport.addEventListener('selectstart',e=>e.preventDefault());
  viewport.addEventListener('touchstart',e=>{
   if(e.touches.length===2){gesture=null;pinchStart=dist(e.touches);pinchScale=scale;pinchMid={x:(e.touches[0].clientX+e.touches[1].clientX)/2,y:(e.touches[0].clientY+e.touches[1].clientY)/2};e.preventDefault();return}
   if(e.touches.length!==1)return;
   const p=point(e.touches),el=treeAt(e);
-  if(el){const id=el.dataset.treeId;if(moveMode){gesture={mode:'tree',startX:p.x,startY:p.y,treeEl:el,treeId:id,treeX:parseFloat(el.style.left)||0,treeY:parseFloat(el.style.top)||0,moved:false}}else{gesture={mode:'select',startX:p.x,startY:p.y,treeEl:el,treeId:id,moved:false}}}
+  if(el){const id=el.dataset.treeId;if(moveMode){gesture={mode:'tree',startX:p.x,startY:p.y,treeEl:el,treeId:id,treeX:parseFloat(el.style.left)||0,treeY:parseFloat(el.style.top)||0,moved:false}}else{gesture={mode:'pan',startX:p.x,startY:p.y,startTx:tx,startTy:ty,moved:false,tapTreeId:id}}}
   else{gesture={mode:'pan',startX:p.x,startY:p.y,startTx:tx,startTy:ty,moved:false}}
   e.preventDefault();
  },{passive:false});
@@ -545,7 +549,7 @@ function initMapPanZoom(){
   if(gesture.mode==='pan'){tx=gesture.startTx+dx;ty=gesture.startTy+dy;apply()}
   else if(gesture.mode==='tree'&&moveMode){const x=Math.max(0,gesture.treeX+dx/scale),y=Math.max(0,gesture.treeY+dy/scale);gesture.treeEl.style.left=x+'px';gesture.treeEl.style.top=y+'px';treePositions[gesture.treeId]={x,y}}
  },{passive:false});
- const finishTouch=e=>{if(e.touches.length<2)pinchStart=0;if(e.touches.length!==0||!gesture)return;const g=gesture;gesture=null;if(g.mode==='tree'&&g.moved){persist();render();if(cloudUser)cloudSave()}else if(g.mode==='select'&&!g.moved&&g.treeId){selectTree(g.treeId)}};
+ const finishTouch=e=>{if(e.touches.length<2)pinchStart=0;if(e.touches.length!==0||!gesture)return;const g=gesture;gesture=null;if(g.mode==='tree'&&g.moved){persist();render();if(cloudUser)cloudSave()}else if(g.mode==='pan'&&!g.moved&&g.tapTreeId){const now=Date.now();if(lastTapId===g.tapTreeId&&now-lastTapTime<450){lastTapId=null;lastTapTime=0;selectTree(g.tapTreeId)}else{lastTapId=g.tapTreeId;lastTapTime=now}}else if(g.mode==='pan'&&g.moved){lastTapId=null;lastTapTime=0}};
  viewport.addEventListener('touchend',finishTouch,{passive:false});
  viewport.addEventListener('touchcancel',()=>{gesture=null;pinchStart=0},{passive:false});
  viewport.addEventListener('click',e=>{if(e.target.closest('.tree')&&moveMode){e.preventDefault();e.stopPropagation()}},true);

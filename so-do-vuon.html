@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#f4f7f1;--panel:#fff;--ink:#203126;--muted:#657568;--line:#dce5da;--green:#277449;--shadow:0 4px 18px #20312612}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
-header{background:#174c32;color:white;padding:20px clamp(14px,3vw,32px)}header h1{font-size:clamp(22px,3vw,30px);margin:0 0 4px}header p{margin:0;color:#d5ead9}
+header{background:#174c32;color:white;padding:20px clamp(14px,3vw,32px)}.back-materials{display:inline-flex;align-items:center;margin:0 0 12px;padding:8px 12px;border:1px solid #ffffff80;border-radius:9px;background:#fff;color:#174c32;text-decoration:none;font-weight:700;-webkit-tap-highlight-color:transparent}.back-materials:active{background:#e8f3e7}header h1{font-size:clamp(22px,3vw,30px);margin:0 0 4px}header p{margin:0;color:#d5ead9}
 main{max-width:1450px;margin:auto;padding:18px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(420px,1fr);gap:16px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:var(--shadow);min-width:0}
 h2{font-size:18px;margin:0 0 12px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -114,7 +114,7 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<header><h1>🌳 Sơ đồ theo dõi vườn sầu riêng</h1><p>Chọn từng cây trên sơ đồ để ghi nhận sức khỏe, sâu bệnh, phân bón và lịch chăm sóc.</p></header>
+<header><a class="back-materials" href="./index.html">← Về trang vật tư</a><h1>🌳 Sơ đồ theo dõi vườn sầu riêng</h1><p>Chọn từng cây trên sơ đồ để ghi nhận sức khỏe, sâu bệnh, phân bón và lịch chăm sóc.</p></header>
 <section class="panel cloud-panel" style="max-width:1450px;margin:14px auto 0;width:calc(100% - 36px)">
   <h2>☁️ Đồng bộ điện thoại và máy tính</h2>
   <p class="small">Cần cấu hình Supabase một lần theo file HUONG_DAN.md. Dữ liệu vườn sẽ đồng bộ theo tài khoản đăng nhập.</p>

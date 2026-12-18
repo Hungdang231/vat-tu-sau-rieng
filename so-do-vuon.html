@@ -102,6 +102,13 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
 
 .copy-modal{position:fixed;inset:0;z-index:9999;background:#10241999;display:flex;align-items:center;justify-content:center;padding:16px}.copy-modal.hidden{display:none}.copy-dialog{width:min(620px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:15px;padding:18px;box-shadow:0 20px 60px #0003}.copy-dialog h2{margin:0 0 6px}.copy-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.copy-tools input{flex:1;min-width:140px}.copy-tree-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}.copy-tree-option{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:13px;cursor:pointer}.copy-tree-option input{width:auto;margin:0}
 
+
+/* Safari iPhone/iPad: chỉ hiển thị menu thông tin khi đã chọn cây */
+@media(max-width:850px){
+  main > #detailPanel{display:none!important}
+  body.detail-open main > #detailPanel{display:block!important}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -143,8 +150,8 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
   <div class="actions map-controls">
     <button type="button" id="zoomOut">− Thu nhỏ</button>
     <button type="button" id="zoomReset">100%</button>
-    <button type="button" id="zoomIn">+ Phóng to</button><button type="button" id="deleteTree" class="danger">Xóa cây đang chọn</button><button type="button" id="addRow">+ Thêm hàng</button><button type="button" id="addCol">+ Thêm cột</button><button type="button" id="addSingleTree" class="primary">+ Thêm cây lẻ</button>
-    <span class="small">Safari iPhone/iPad: chạm-kéo bất kỳ đâu để di chuyển sơ đồ · Giữ cây 2 giây rồi kéo để đổi vị trí</span>
+    <button type="button" id="zoomIn">+ Phóng to</button><button type="button" id="deleteTree" class="danger">Xóa cây đang chọn</button><button type="button" id="addRow">+ Thêm hàng</button><button type="button" id="addCol">+ Thêm cột</button><button type="button" id="addSingleTree" class="primary">+ Thêm cây lẻ</button><button type="button" id="moveModeBtn">Di chuyển</button>
+    <span class="small" id="moveModeHint">Kéo nền để di chuyển sơ đồ · Bật “Di chuyển” để kéo cây đến vị trí khác · Dùng 2 ngón để thu phóng</span>
   </div>
   <div class="mapwrap" id="mapViewport"><div class="map" id="map"></div></div>
   <div class="actions"><button class="primary" id="export">Xuất dữ liệu CSV</button><button id="backup">Sao lưu dữ liệu JSON</button><label class="button" style="margin:0">Khôi phục JSON<input id="restore" type="file" accept=".json,application/json" class="hidden"></label><button id="reset" class="danger">Xóa dữ liệu đã lưu</button></div>
@@ -303,7 +310,7 @@ function render(){
   el.style.position='absolute';el.style.left=pos.x+'px';el.style.top=pos.y+'px';el.style.touchAction='none';el.dataset.treeId=id;
   if((query&&!id.toLowerCase().includes(query))||(filter!=='all'&&d.status!==filter))el.style.opacity='.18';
   el.innerHTML=`<span class="emoji">${hasFruit(d)?'🥭':(statusEmoji[overallStatus(d)]||'🌿')}</span><span class="id">${d.id||id}</span><span class="tiny stage-text">Lá: ${organLabel[d.leafStatus||'good']}</span><span class="tiny stage-text">Thân: ${organLabel[d.stemStatus||'good']}</span><span class="tiny stage-text">Rễ: ${organLabel[d.rootStatus||'good']}</span><span class="tiny stage-text">Hoa: ${organLabel[d.flowerStatus||'good']}</span><span class="tiny stage-text">Quả: ${organLabel[d.fruitStatus||'good']}</span><span class="tiny stage-text">${hasFruit(d)?'🥭 '+d.fruitCount+' trái':''}</span>`;
-  el.title=(d.id||id)+' — Kéo thả để đổi vị trí';
+  el.title=(d.id||id)+' — Chạm để mở thông tin cây';
   el.onclick=e=>{if(el.dataset.dragged){e.preventDefault();e.stopPropagation();return}selectTree(id)};
   map.appendChild(el);
  });
@@ -502,58 +509,46 @@ $('deleteTree').onclick=()=>{
 };
 $('backToGarden').onclick=()=>{document.body.classList.remove('detail-open');};
 function initMapPanZoom(){
- const viewport=$('mapViewport'),map=$('map');if(!viewport||!map||viewport.dataset.panzoom==='1')return;
+ const viewport=$('mapViewport'),map=$('map');
+ if(!viewport||!map||viewport.dataset.panzoom==='1')return;
  viewport.dataset.panzoom='1';
- let scale=1,tx=0,ty=0;
+ let scale=1,tx=0,ty=0,moveMode=false;
  const clamp=v=>Math.max(.4,Math.min(3.0,v));
  const apply=()=>{map.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;$('zoomReset').textContent=Math.round(scale*100)+'%'};
  const zoomAt=(next,cx,cy)=>{const r=viewport.getBoundingClientRect(),x=cx-r.left,y=cy-r.top;next=clamp(next);tx=x-(x-tx)*(next/scale);ty=y-(y-ty)*(next/scale);scale=next;apply()};
- $('zoomIn').onclick=()=>zoomAt(scale+0.1,viewport.getBoundingClientRect().left+viewport.clientWidth/2,viewport.getBoundingClientRect().top+viewport.clientHeight/2);
- $('zoomOut').onclick=()=>zoomAt(scale-0.1,viewport.getBoundingClientRect().left+viewport.clientWidth/2,viewport.getBoundingClientRect().top+viewport.clientHeight/2);
+ const center=()=>{const r=viewport.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}};
+ $('zoomIn').onclick=()=>{const p=center();zoomAt(scale+0.1,p.x,p.y)};
+ $('zoomOut').onclick=()=>{const p=center();zoomAt(scale-0.1,p.x,p.y)};
  $('zoomReset').onclick=()=>{scale=1;tx=0;ty=0;apply()};
- // Chỉ xử lý cảm ứng Safari iPhone/iPad.
- // Một ngón: mặc định kéo toàn sơ đồ ở mọi vị trí; nếu chạm cây và giữ yên đủ 2 giây,
- // chuyển sang kéo riêng cây. Ngăn iOS bật chọn chữ/quick actions khi giữ lâu.
+ const moveBtn=$('moveModeBtn');
+ const setMoveMode=on=>{moveMode=!!on;moveBtn.textContent=moveMode?'Xong':'Di chuyển';moveBtn.classList.toggle('primary',moveMode);$('moveModeHint').textContent=moveMode?'Đang bật di chuyển cây: kéo cây bằng 1 ngón · Dùng 2 ngón để thu phóng · Nhấn “Xong” để khóa vị trí cây':'Kéo nền để di chuyển sơ đồ · Bật “Di chuyển” để kéo cây đến vị trí khác · Dùng 2 ngón để thu phóng';viewport.classList.toggle('move-mode',moveMode)};
+ moveBtn.onclick=()=>setMoveMode(!moveMode);
+ // Safari touch: one finger on background pans; one finger on a tree moves it only in move mode; two fingers always zoom.
  let gesture=null,pinchStart=0,pinchScale=1,pinchMid={x:0,y:0};
- const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
- const point=e=>({x:e.touches[0].clientX,y:e.touches[0].clientY});
- const clearLongPress=()=>{if(gesture?.timer){clearTimeout(gesture.timer);gesture.timer=null}};
+ const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ const point=t=>({x:t[0].clientX,y:t[0].clientY});
+ const treeAt=e=>{const node=e.target;return node&&node.closest?node.closest('.tree'):null};
  viewport.addEventListener('contextmenu',e=>e.preventDefault());
  viewport.addEventListener('selectstart',e=>e.preventDefault());
  viewport.addEventListener('touchstart',e=>{
-  if(e.touches.length===2){clearLongPress();gesture=null;pinchStart=distance(e.touches);pinchScale=scale;pinchMid={x:(e.touches[0].clientX+e.touches[1].clientX)/2,y:(e.touches[0].clientY+e.touches[1].clientY)/2};e.preventDefault();return}
+  if(e.touches.length===2){gesture=null;pinchStart=dist(e.touches);pinchScale=scale;pinchMid={x:(e.touches[0].clientX+e.touches[1].clientX)/2,y:(e.touches[0].clientY+e.touches[1].clientY)/2};e.preventDefault();return}
   if(e.touches.length!==1)return;
-  const p=point(e),treeEl=e.target.closest('.tree');
-  gesture={startX:p.x,startY:p.y,startTx:tx,startTy:ty,treeEl,treeId:treeEl?.dataset.treeId||null,treeX:treeEl?parseFloat(treeEl.style.left)||0:0,treeY:treeEl?parseFloat(treeEl.style.top)||0:0,mode:'pan',moved:false,timer:null};
-  if(treeEl){
-   gesture.mode='hold';
-   const g=gesture;
-   g.timer=setTimeout(()=>{if(gesture===g&&g.mode==='hold'){g.mode='tree';g.treeEl.classList.add('selected')}},2000);
-  }
+  const p=point(e.touches),el=treeAt(e);
+  if(el){const id=el.dataset.treeId;if(moveMode){gesture={mode:'tree',startX:p.x,startY:p.y,treeEl:el,treeId:id,treeX:parseFloat(el.style.left)||0,treeY:parseFloat(el.style.top)||0,moved:false}}else{gesture={mode:'select',startX:p.x,startY:p.y,treeEl:el,treeId:id,moved:false}}}
+  else{gesture={mode:'pan',startX:p.x,startY:p.y,startTx:tx,startTy:ty,moved:false}}
   e.preventDefault();
  },{passive:false});
  viewport.addEventListener('touchmove',e=>{
-  if(e.touches.length===2&&pinchStart>0){e.preventDefault();const next=clamp(pinchScale*distance(e.touches)/pinchStart);zoomAt(next,pinchMid.x,pinchMid.y);return}
+  if(e.touches.length===2&&pinchStart>0){e.preventDefault();zoomAt(clamp(pinchScale*dist(e.touches)/pinchStart),pinchMid.x,pinchMid.y);return}
   if(e.touches.length!==1||!gesture)return;
-  e.preventDefault();const p=point(e),dx=p.x-gesture.startX,dy=p.y-gesture.startY;
-  if(gesture.mode==='hold'&&Math.hypot(dx,dy)>9){clearLongPress();gesture.mode='pan'}
-  if(gesture.mode==='pan'){
-   tx=gesture.startTx+dx;ty=gesture.startTy+dy;gesture.moved=true;apply();
-  }else if(gesture.mode==='tree'){
-   const el=gesture.treeEl,x=Math.max(0,gesture.treeX+dx/scale),y=Math.max(0,gesture.treeY+dy/scale);
-   el.style.left=x+'px';el.style.top=y+'px';treePositions[gesture.treeId]={x,y};gesture.moved=true;
-  }
+  e.preventDefault();const p=point(e.touches),dx=p.x-gesture.startX,dy=p.y-gesture.startY;if(Math.hypot(dx,dy)>5)gesture.moved=true;
+  if(gesture.mode==='pan'){tx=gesture.startTx+dx;ty=gesture.startTy+dy;apply()}
+  else if(gesture.mode==='tree'&&moveMode){const x=Math.max(0,gesture.treeX+dx/scale),y=Math.max(0,gesture.treeY+dy/scale);gesture.treeEl.style.left=x+'px';gesture.treeEl.style.top=y+'px';treePositions[gesture.treeId]={x,y}}
  },{passive:false});
- const finishTouch=e=>{
-  if(e.touches.length<2)pinchStart=0;
-  if(e.touches.length!==0||!gesture)return;
-  clearLongPress();const g=gesture;gesture=null;
-  if(g.mode==='tree'&&g.moved){persist();if(cloudUser)cloudSave();g.treeEl.dataset.dragged='1';setTimeout(()=>delete g.treeEl.dataset.dragged,500)}
-  else if(g.mode==='hold'&&g.treeId)selectTree(g.treeId);
- };
+ const finishTouch=e=>{if(e.touches.length<2)pinchStart=0;if(e.touches.length!==0||!gesture)return;const g=gesture;gesture=null;if(g.mode==='tree'&&g.moved){persist();render();if(cloudUser)cloudSave()}else if(g.mode==='select'&&!g.moved&&g.treeId){selectTree(g.treeId)}};
  viewport.addEventListener('touchend',finishTouch,{passive:false});
- viewport.addEventListener('touchcancel',()=>{clearLongPress();gesture=null;pinchStart=0},{passive:false});
- viewport.addEventListener('click',e=>{const tree=e.target.closest('.tree');if(tree&&tree.dataset.dragged){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()}},true);
+ viewport.addEventListener('touchcancel',()=>{gesture=null;pinchStart=0},{passive:false});
+ viewport.addEventListener('click',e=>{if(e.target.closest('.tree')&&moveMode){e.preventDefault();e.stopPropagation()}},true);
  apply();
 }
 

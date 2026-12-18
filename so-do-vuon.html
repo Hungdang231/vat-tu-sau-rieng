@@ -17,7 +17,7 @@ input,select,textarea{width:100%;border:1px solid #cbd9cb;border-radius:9px;padd
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}.stat{border:1px solid var(--line);border-radius:11px;padding:10px}.stat b{display:block;font-size:23px}.stat span{font-size:12px;color:var(--muted)}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:10px 0}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
-.mapwrap{overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:#f9fbf7;max-height:66vh}
+.mapwrap{overflow:hidden;border:1px solid var(--line);border-radius:12px;padding:12px;background:#f9fbf7;max-height:66vh;touch-action:none;-webkit-user-select:none;user-select:none}
 .map{position:relative;display:block;width:max-content;min-width:100%;min-height:500px;align-items:center}.tree-placeholder{display:none}.tree{width:66px;height:120px;border-radius:12px;border:1px solid #c8d8c8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px;background:#e4f2df;cursor:pointer}.tree .emoji{font-size:22px;line-height:1.1}.tree .id{font-size:11px;font-weight:700}.tree .tiny{font-size:8px;color:#44574a;line-height:1.05;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tree .stage-text{font-weight:600;color:#203126}
 .tree{height:120px}
@@ -66,8 +66,8 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
 .date-vn-foot button{border:0;color:#277449;background:transparent;padding:5px;cursor:pointer}
 
 
-.mapwrap{cursor:grab;touch-action:none;overscroll-behavior:contain}
-.mapwrap.dragging{cursor:grabbing}
+.mapwrap{overscroll-behavior:contain;-webkit-touch-callout:none}
+.mapwrap.dragging{cursor:default}
 .map{transform-origin:0 0}
 .map-controls{align-items:center;margin:8px 0}
 .map-controls .small{align-self:center}
@@ -134,7 +134,7 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
     <button type="button" id="zoomOut">− Thu nhỏ</button>
     <button type="button" id="zoomReset">100%</button>
     <button type="button" id="zoomIn">+ Phóng to</button><button type="button" id="deleteTree" class="danger">Xóa cây đang chọn</button>
-    <span class="small">Kéo cây để đặt ở bất kỳ vị trí nào · Kéo nền để di chuyển sơ đồ</span>
+    <span class="small">Safari iPhone/iPad: chạm-kéo bất kỳ đâu để di chuyển sơ đồ · Giữ cây 2 giây rồi kéo để đổi vị trí</span>
   </div>
   <div class="mapwrap" id="mapViewport"><div class="map" id="map"></div></div>
   <div class="actions"><button class="primary" id="export">Xuất dữ liệu CSV</button><button id="backup">Sao lưu dữ liệu JSON</button><label class="button" style="margin:0">Khôi phục JSON<input id="restore" type="file" accept=".json,application/json" class="hidden"></label><button id="reset" class="danger">Xóa dữ liệu đã lưu</button></div>
@@ -293,29 +293,6 @@ function render(){
   if((query&&!id.toLowerCase().includes(query))||(filter!=='all'&&d.status!==filter))el.style.opacity='.18';
   el.innerHTML=`<span class="emoji">${hasFruit(d)?'🥭':(statusEmoji[overallStatus(d)]||'🌿')}</span><span class="id">${d.id||id}</span><span class="tiny stage-text">Lá: ${organLabel[d.leafStatus||'good']}</span><span class="tiny stage-text">Thân: ${organLabel[d.stemStatus||'good']}</span><span class="tiny stage-text">Rễ: ${organLabel[d.rootStatus||'good']}</span><span class="tiny stage-text">Hoa: ${organLabel[d.flowerStatus||'good']}</span><span class="tiny stage-text">Quả: ${organLabel[d.fruitStatus||'good']}</span><span class="tiny stage-text">${hasFruit(d)?'🥭 '+d.fruitCount+' trái':''}</span>`;
   el.title=(d.id||id)+' — Kéo thả để đổi vị trí';
-  el.addEventListener('pointerdown',e=>{
-   if(e.button!==0)return;
-   e.stopPropagation();e.preventDefault();
-   const startX=e.clientX,startY=e.clientY,origX=pos.x,origY=pos.y;
-   let moved=false,dragEnabled=false,longPressTimer=null;
-   el.setPointerCapture(e.pointerId);
-   // Chỉ bắt đầu kéo sau khi giữ yên trên cây đủ 2 giây.
-   longPressTimer=setTimeout(()=>{dragEnabled=true;el.classList.add('selected');},2000);
-   const move=ev=>{
-    const dx=(ev.clientX-startX)/mapScale(),dy=(ev.clientY-startY)/mapScale();
-    if(Math.abs(ev.clientX-startX)+Math.abs(ev.clientY-startY)>9){
-     if(!dragEnabled){clearTimeout(longPressTimer);longPressTimer=null;}
-    }
-    if(dragEnabled){moved=true;const x=Math.max(0,origX+dx),y=Math.max(0,origY+dy);el.style.left=x+'px';el.style.top=y+'px';map.style.width=Math.max(maxX,x+80)+'px';map.style.height=Math.max(maxY,y+130)+'px';treePositions[id]={x,y}}
-   };
-   const up=ev=>{
-    clearTimeout(longPressTimer);
-    el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);
-    if(moved){persist();if(cloudUser)cloudSave();el.dataset.dragged='1';setTimeout(()=>delete el.dataset.dragged,150)}
-    else selectTree(id);
-   };
-   el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-  });
   el.onclick=e=>{if(el.dataset.dragged){e.preventDefault();e.stopPropagation();return}selectTree(id)};
   map.appendChild(el);
  });
@@ -515,26 +492,52 @@ $('deleteTree').onclick=()=>{
 function initMapPanZoom(){
  const viewport=$('mapViewport'),map=$('map');if(!viewport||!map||viewport.dataset.panzoom==='1')return;
  viewport.dataset.panzoom='1';
- let scale=1,tx=0,ty=0,dragging=false,startX=0,startY=0,origX=0,origY=0,moved=false;
+ let scale=1,tx=0,ty=0;
  const clamp=v=>Math.max(.4,Math.min(3.0,v));
  const apply=()=>{map.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;$('zoomReset').textContent=Math.round(scale*100)+'%'};
  const zoomAt=(next,cx,cy)=>{const r=viewport.getBoundingClientRect(),x=cx-r.left,y=cy-r.top;next=clamp(next);tx=x-(x-tx)*(next/scale);ty=y-(y-ty)*(next/scale);scale=next;apply()};
  $('zoomIn').onclick=()=>zoomAt(scale+0.1,viewport.getBoundingClientRect().left+viewport.clientWidth/2,viewport.getBoundingClientRect().top+viewport.clientHeight/2);
  $('zoomOut').onclick=()=>zoomAt(scale-0.1,viewport.getBoundingClientRect().left+viewport.clientWidth/2,viewport.getBoundingClientRect().top+viewport.clientHeight/2);
  $('zoomReset').onclick=()=>{scale=1;tx=0;ty=0;apply()};
- viewport.addEventListener('wheel',e=>{if(e.ctrlKey||e.deltaY!==0){e.preventDefault();zoomAt(scale*(e.deltaY<0?1.08:.92),e.clientX,e.clientY)}},{passive:false});
- // Pinch zoom cho iPhone/iPad: dùng khoảng cách giữa hai ngón tay.
- let pinchStart=0,pinchScale=1,pinchMid={x:0,y:0};
- const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
- viewport.addEventListener('touchstart',e=>{if(e.touches.length===2){e.preventDefault();dragging=false;pinchStart=dist(e.touches);pinchScale=scale;pinchMid={x:(e.touches[0].clientX+e.touches[1].clientX)/2,y:(e.touches[0].clientY+e.touches[1].clientY)/2}}},{passive:false});
- viewport.addEventListener('touchmove',e=>{if(e.touches.length===2&&pinchStart>0){e.preventDefault();const next=clamp(pinchScale*dist(e.touches)/pinchStart);zoomAt(next,pinchMid.x,pinchMid.y)}},{passive:false});
- viewport.addEventListener('touchend',e=>{if(e.touches.length<2)pinchStart=0},{passive:false});
- let suppressNextClick=false;
- viewport.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('.tree'))return;dragging=true;moved=false;startX=e.clientX;startY=e.clientY;origX=tx;origY=ty;viewport.classList.add('dragging')});
- viewport.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-startX,dy=e.clientY-startY;if(Math.abs(dx)+Math.abs(dy)>5)moved=true;if(moved){tx=origX+dx;ty=origY+dy;apply()}});
- viewport.addEventListener('click',e=>{if(suppressNextClick){e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();suppressNextClick=false}},true);
- const stop=()=>{if(dragging&&moved)suppressNextClick=true;dragging=false;viewport.classList.remove('dragging')};
- viewport.addEventListener('pointerup',stop);viewport.addEventListener('pointercancel',stop);apply();
+ // Safari iPhone/iPad: một ngón kéo sơ đồ ở BẤT KỲ vị trí nào.
+ // Giữ yên trên cây 2 giây rồi mới kéo riêng cây đó.
+ let gesture=null,pinchStart=0,pinchScale=1,pinchMid={x:0,y:0};
+ const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ const point=e=>({x:e.touches[0].clientX,y:e.touches[0].clientY});
+ const clearLongPress=()=>{if(gesture&&gesture.timer){clearTimeout(gesture.timer);gesture.timer=null}};
+ viewport.addEventListener('touchstart',e=>{
+  if(e.touches.length===2){clearLongPress();gesture=null;pinchStart=distance(e.touches);pinchScale=scale;pinchMid={x:(e.touches[0].clientX+e.touches[1].clientX)/2,y:(e.touches[0].clientY+e.touches[1].clientY)/2};e.preventDefault();return}
+  if(e.touches.length!==1)return;
+  const p=point(e),treeEl=e.target.closest('.tree');
+  gesture={startX:p.x,startY:p.y,lastX:p.x,lastY:p.y,startTx:tx,startTy:ty,treeEl,treeId:treeEl?.dataset.treeId||null,treeX:treeEl?parseFloat(treeEl.style.left)||0:0,treeY:treeEl?parseFloat(treeEl.style.top)||0:0,mode:'pending',moved:false,timer:null};
+  if(treeEl){gesture.timer=setTimeout(()=>{if(gesture&&gesture.mode==='pending'){gesture.mode='tree';treeEl.classList.add('selected')}},2000)}
+  e.preventDefault();
+ },{passive:false});
+ viewport.addEventListener('touchmove',e=>{
+  if(e.touches.length===2&&pinchStart>0){e.preventDefault();const next=clamp(pinchScale*distance(e.touches)/pinchStart);zoomAt(next,pinchMid.x,pinchMid.y);return}
+  if(e.touches.length!==1||!gesture)return;
+  e.preventDefault();const p=point(e),dx=p.x-gesture.startX,dy=p.y-gesture.startY;
+  if(gesture.mode==='pending'&&Math.hypot(dx,dy)>7){clearLongPress();gesture.mode='pan'}
+  if(gesture.mode==='pan'){
+   tx=gesture.startTx+dx;ty=gesture.startTy+dy;gesture.moved=true;apply();
+  }else if(gesture.mode==='tree'){
+   const el=gesture.treeEl, x=Math.max(0,gesture.treeX+dx/scale),y=Math.max(0,gesture.treeY+dy/scale);
+   el.style.left=x+'px';el.style.top=y+'px';treePositions[gesture.treeId]={x,y};gesture.moved=true;
+  }
+  gesture.lastX=p.x;gesture.lastY=p.y;
+ },{passive:false});
+ const finishTouch=e=>{
+  if(e.touches.length<2)pinchStart=0;
+  if(e.touches.length!==0||!gesture)return;
+  clearLongPress();const g=gesture;gesture=null;
+  if(g.mode==='tree'&&g.moved){persist();if(cloudUser)cloudSave();g.treeEl.dataset.dragged='1';setTimeout(()=>delete g.treeEl.dataset.dragged,300)}
+  else if(g.mode==='pending'&&g.treeId)selectTree(g.treeId);
+ };
+ viewport.addEventListener('touchend',finishTouch,{passive:false});
+ viewport.addEventListener('touchcancel',()=>{clearLongPress();gesture=null;pinchStart=0},{passive:false});
+ // Không bật thao tác chuột/desktop; chỉ phục vụ Safari trên iPhone/iPad.
+ viewport.addEventListener('click',e=>{const tree=e.target.closest('.tree');if(tree&&tree.dataset.dragged){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()}},true);
+ apply();
 }
 
 

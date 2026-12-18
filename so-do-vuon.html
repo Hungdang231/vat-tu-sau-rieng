@@ -17,8 +17,8 @@ input,select,textarea{width:100%;border:1px solid #cbd9cb;border-radius:9px;padd
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}.stat{border:1px solid var(--line);border-radius:11px;padding:10px}.stat b{display:block;font-size:23px}.stat span{font-size:12px;color:var(--muted)}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:10px 0}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
-.mapwrap{overflow:hidden;border:1px solid var(--line);border-radius:12px;padding:12px;background:#f9fbf7;max-height:66vh;touch-action:none;-webkit-user-select:none;user-select:none}
-.map{position:relative;display:block;width:max-content;min-width:100%;min-height:500px;align-items:center}.tree-placeholder{display:none}.tree{width:66px;height:120px;border-radius:12px;border:1px solid #c8d8c8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px;background:#e4f2df;cursor:pointer}.tree .emoji{font-size:22px;line-height:1.1}.tree .id{font-size:11px;font-weight:700}.tree .tiny{font-size:8px;color:#44574a;line-height:1.05;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mapwrap{display:block;position:relative;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:#f9fbf7;min-height:320px;max-height:66vh;touch-action:none;-webkit-user-select:none;user-select:none}
+.map{position:relative;display:block;width:max-content;min-width:100%;min-height:500px;height:500px;align-items:center;transform-origin:0 0}.tree-placeholder{display:none}.tree{width:66px;height:120px;border-radius:12px;border:1px solid #c8d8c8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px;background:#e4f2df;cursor:pointer}.tree .emoji{font-size:22px;line-height:1.1}.tree .id{font-size:11px;font-weight:700}.tree .tiny{font-size:8px;color:#44574a;line-height:1.05;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tree .stage-text{font-weight:600;color:#203126}
 .tree{height:120px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 .tree *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
@@ -241,7 +241,8 @@ function render(){
   if((query&&!id.toLowerCase().includes(query))||(filter!=='all'&&d.status!==filter))el.style.opacity='.18';
   el.innerHTML=`<span class="emoji">${hasFruit(d)?'🥭':(statusEmoji[overallStatus(d)]||'🌿')}</span><span class="id">${d.id||id}</span><span class="tiny stage-text">Lá: ${organLabel[d.leafStatus||'good']}</span><span class="tiny stage-text">Thân: ${organLabel[d.stemStatus||'good']}</span><span class="tiny stage-text">Rễ: ${organLabel[d.rootStatus||'good']}</span><span class="tiny stage-text">Hoa: ${organLabel[d.flowerStatus||'good']}</span><span class="tiny stage-text">Quả: ${organLabel[d.fruitStatus||'good']}</span><span class="tiny stage-text">${hasFruit(d)?'🥭 '+d.fruitCount+' trái':''}</span>`;
   el.title=(d.id||id)+' — Chạm để mở thông tin cây';
-  // iPhone Safari only: tree selection is handled by the touchend gesture below.
+  // iPhone Safari: keep the tree itself as the touch target; open its card on a tap.
+  el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!moveMode&&!deleteMode)selectTree(id)});
   map.appendChild(el);
  });
  map.style.width=maxX+'px';map.style.height=maxY+'px';
@@ -532,7 +533,7 @@ function initMapPanZoom(){
  viewport.addEventListener('touchstart',e=>{
   if(e.touches.length===2){gesture=null;pinchStart=dist(e.touches);pinchScale=scale;pinchMid={x:(e.touches[0].clientX+e.touches[1].clientX)/2,y:(e.touches[0].clientY+e.touches[1].clientY)/2};e.preventDefault();return}
   if(e.touches.length!==1)return;
-  const p=point(e.touches),el=treeAt(e);
+  const p=point(e.touches),hit=document.elementFromPoint(p.x,p.y),el=(hit&&hit.closest)?hit.closest('.tree'):treeAt(e);
   if(el){const id=el.dataset.treeId;if(moveMode){gesture={mode:'tree',startX:p.x,startY:p.y,treeEl:el,treeId:id,treeX:parseFloat(el.style.left)||0,treeY:parseFloat(el.style.top)||0,moved:false}}else{gesture={mode:'pan',startX:p.x,startY:p.y,startTx:tx,startTy:ty,moved:false,tapTreeId:id}}}
   else{gesture={mode:'pan',startX:p.x,startY:p.y,startTx:tx,startTy:ty,moved:false}}
   e.preventDefault();
@@ -544,7 +545,21 @@ function initMapPanZoom(){
   if(gesture.mode==='pan'){tx=gesture.startTx+dx;ty=gesture.startTy+dy;apply()}
   else if(gesture.mode==='tree'&&moveMode){const x=Math.max(0,gesture.treeX+dx/scale),y=Math.max(0,gesture.treeY+dy/scale);gesture.treeEl.style.left=x+'px';gesture.treeEl.style.top=y+'px';treePositions[gesture.treeId]={x,y}}
  },{passive:false});
- const finishTouch=e=>{if(e.touches.length<2)pinchStart=0;if(e.touches.length!==0||!gesture)return;const g=gesture;gesture=null;if(g.mode==='tree'&&g.moved){persist();render();}else if(g.mode==='pan'&&!g.moved&&g.tapTreeId){if(deleteMode){if(deleteSelection.has(g.tapTreeId))deleteSelection.delete(g.tapTreeId);else deleteSelection.add(g.tapTreeId);render()}else{selectTree(g.tapTreeId)}}else if(g.mode==='pan'&&g.moved){lastTapId=null;lastTapTime=0}};
+const finishTouch=e=>{
+  if(e.touches.length<2)pinchStart=0;
+  if(e.touches.length!==0||!gesture)return;
+  const g=gesture;gesture=null;
+  if(g.mode==='tree'&&g.moved){persist();render();return}
+  if(g.mode==='pan'&&!g.moved){
+   const hit=document.elementFromPoint(g.startX,g.startY);
+   const hitTree=hit&&hit.closest?hit.closest('.tree'):null;
+   const id=(hitTree&&hitTree.dataset.treeId)||g.tapTreeId;
+   if(id){
+    if(deleteMode){if(deleteSelection.has(id))deleteSelection.delete(id);else deleteSelection.add(id);render()}
+    else{selectTree(id)}
+   }
+  }else if(g.mode==='pan'&&g.moved){lastTapId=null;lastTapTime=0}
+ };
  viewport.addEventListener('touchend',finishTouch,{passive:false});
  viewport.addEventListener('touchcancel',()=>{gesture=null;pinchStart=0},{passive:false});
  viewport.addEventListener('click',e=>{if(e.target.closest('.tree')&&moveMode){e.preventDefault();e.stopPropagation()}},true);
@@ -552,7 +567,15 @@ function initMapPanZoom(){
 }
 
 
-load();render();initMapPanZoom();refreshStageIllustrations();['leafStage','flowerStage','fruitStage'].forEach(id=>$(id).addEventListener('change',refreshStageIllustrations));
+load();
+// Safari iOS can calculate the initial scroll-container size before the page is fully laid out.
+// Render once now and once after the first layout so the default 8x10 map is visible immediately.
+render();
+initMapPanZoom();
+requestAnimationFrame(()=>{render();});
+window.addEventListener('pageshow',()=>{if(!$('map').children.length)render()});
+refreshStageIllustrations();
+['leafStage','flowerStage','fruitStage'].forEach(id=>$(id).addEventListener('change',refreshStageIllustrations));
 </script>
 </body>
 </html>

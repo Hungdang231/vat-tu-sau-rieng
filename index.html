@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#245b45">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vật tư sầu riêng">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Vật tư sầu riêng</title>
+<style>
+:root{--green:#245b45;--green2:#eaf2ed;--bg:#f5f7f5;--line:#e2e8e3;--muted:#65736b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#17231c;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{background:var(--green);color:white;padding:calc(15px + env(safe-area-inset-top)) 16px 17px;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px #0002}
+.head{display:flex;align-items:center;gap:10px}.logo{width:40px;height:40px;border-radius:12px;background:#ffffff20;display:grid;place-items:center;font-size:24px}
+h1{font-size:19px;margin:0;font-weight:750} .sub{font-size:12px;opacity:.82;margin-top:3px}
+main{max-width:850px;margin:auto;padding:14px 12px calc(28px + env(safe-area-inset-bottom))}
+.search{display:flex;gap:8px;background:white;border:1px solid var(--line);border-radius:14px;padding:0 12px;align-items:center;box-shadow:0 1px 3px #00000008}
+.search input{border:0;outline:0;flex:1;min-width:0;padding:14px 0;font-size:16px;background:transparent;color:inherit}
+.search button{border:0;background:none;color:var(--muted);font-size:19px}
+.filters{display:flex;overflow:auto;gap:7px;padding:12px 1px 5px;scrollbar-width:none}.chip{white-space:nowrap;border:1px solid var(--line);background:white;color:#33443a;border-radius:99px;padding:8px 12px;font-size:13px}.chip.active{background:var(--green);border-color:var(--green);color:white}
+.tools{display:flex;align-items:center;justify-content:space-between;padding:8px 2px;color:var(--muted);font-size:13px}.fav{border:0;background:white;border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:#33443a}.fav.active{background:#fff4d8;border-color:#e9ca78}
+.card{background:white;border:1px solid var(--line);border-radius:13px;padding:13px;margin:8px 0;box-shadow:0 1px 3px #00000008;cursor:pointer}
+.cardtop{display:flex;gap:8px;align-items:flex-start}.card h3{margin:0;font-size:15px;line-height:1.35;flex:1}.tag{font-size:11px;color:var(--green);background:var(--green2);padding:4px 7px;border-radius:7px;white-space:nowrap}
+.preview{font-size:12px;color:var(--muted);line-height:1.45;margin-top:7px}
+.detail{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;padding-bottom:env(safe-area-inset-bottom)}
+.detailhead{position:sticky;top:0;background:var(--green);color:white;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;display:flex;gap:12px;align-items:center}
+.detailhead button{background:#ffffff20;color:white;border:0;border-radius:9px;padding:8px 12px;font-size:16px}.detailbody{max-width:800px;margin:auto;padding:14px}
+.detailtitle{font-size:20px;font-weight:750;margin:7px 0 13px}
+.field{background:white;border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0}
+.field label{display:block;color:var(--green);font-size:12px;font-weight:700;margin-bottom:6px}.field div{font-size:15px;line-height:1.5;white-space:pre-wrap}
+.action{border:1px solid var(--line);background:white;border-radius:10px;padding:10px 13px;color:var(--green);font-weight:650}
+.empty{text-align:center;color:var(--muted);padding:40px 12px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
+.install{display:none;background:#fff8e6;border:1px solid #ecd89d;padding:11px;border-radius:12px;font-size:13px;margin:12px 0;line-height:1.5}
+</style>
+</head>
+<body>
+<header><div class="head"><div class="logo">🌱</div><div><h1>Vật tư sầu riêng</h1><div class="sub">Tra cứu hoạt chất · đối tượng · cơ chế tác động</div></div></div></header>
+<main>
+<div id="installHelp" class="install"></div>
+<div class="search"><span>⌕</span><input id="q" placeholder="Tìm hoạt chất, sâu, rầy xanh, rệp, mọt..." autocomplete="off"><button id="clear" aria-label="Xóa">×</button></div>
+<div class="filters" id="filters"></div>
+<div class="tools"><span id="count">Đang tải dữ liệu…</span><button class="fav" id="favOnly">☆ Yêu thích</button></div>
+<section id="results"></section>
+<footer>Danh mục tham khảo · Kiểm tra nhãn đăng ký trước khi sử dụng thuốc.</footer>
+</main>
+<div id="detail" class="detail" hidden></div>
+<script src="app.js"></script>
+</body></html>

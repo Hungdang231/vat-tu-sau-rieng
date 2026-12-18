@@ -37,7 +37,7 @@ input,select,textarea{width:100%;border:1px solid #cbd9cb;border-radius:9px;padd
 .photo-item button{width:100%;border:0;border-radius:0;padding:5px;font-size:12px;color:#a52a2a}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.hidden{display:none}.record{border-top:1px solid var(--line);padding:10px 0}.record:first-child{border-top:0}.record strong{display:block}.record .small{margin-top:3px}
 footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);font-size:12px}
-@media(max-width:850px){.cloud-panel{width:calc(100% - 20px)!important;margin:10px auto!important}main{grid-template-columns:1fr;padding:10px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mapwrap{max-height:55vh}.tree,.tree-placeholder{width:58px;height:116px}header{padding:17px}}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:10px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mapwrap{max-height:55vh}.tree,.tree-placeholder{width:58px;height:116px}header{padding:17px}}
 
 /* Safari iPhone: mở hồ sơ cây thành màn hình riêng, nút Về vườn luôn ở trên */
 .detail-topbar{display:none}
@@ -109,31 +109,11 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
   body.detail-open main > #detailPanel{display:block!important}
 }
 
+.history-photo-btn{margin:4px 4px 4px 8px;padding:5px 9px;font-size:12px}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header><h1>🌳 Sơ đồ theo dõi vườn sầu riêng</h1><p>Chọn từng cây trên sơ đồ để ghi nhận sức khỏe, sâu bệnh, phân bón và lịch chăm sóc.</p></header>
-<section class="panel cloud-panel" style="max-width:1450px;margin:14px auto 0;width:calc(100% - 36px)">
-  <h2>☁️ Đồng bộ điện thoại và máy tính</h2>
-  <p class="small">Cần cấu hình Supabase một lần theo file HUONG_DAN.md. Dữ liệu vườn sẽ đồng bộ theo tài khoản đăng nhập.</p>
-  <div class="fieldrow">
-    <div><label>Supabase Project URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co"></div>
-    <div><label>Supabase Publishable/anon key</label><input id="sbKey" placeholder="eyJ... hoặc sb_publishable_..."></div>
-  </div>
-  <div class="fieldrow">
-    <div><label>Email tài khoản</label><input id="cloudEmail" type="email" placeholder="email@example.com"></div>
-    <div><label>Mật khẩu</label><input id="cloudPassword" type="password" placeholder="Mật khẩu tài khoản"></div>
-  </div>
-  <div class="actions">
-    <button id="cloudConfig" class="primary">Lưu cấu hình trên thiết bị</button>
-    <button id="cloudRegister">Tạo tài khoản</button>
-    <button id="cloudLogin" class="primary">Đăng nhập và tải dữ liệu</button>
-    <button id="cloudSync">Đồng bộ ngay</button>
-    <button id="cloudLogout">Đăng xuất</button>
-  </div>
-  <p id="cloudStatus" class="small">Chưa kết nối.</p>
-</section>
 <main>
 <section class="panel">
   <h2>Sơ đồ vườn</h2>
@@ -154,8 +134,8 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
     <span class="small" id="moveModeHint">Kéo nền để di chuyển sơ đồ · Bật “Di chuyển” để kéo cây đến vị trí khác · Dùng 2 ngón để thu phóng</span>
   </div>
   <div class="mapwrap" id="mapViewport"><div class="map" id="map"></div></div>
-  <div class="actions"><button class="primary" id="export">Xuất dữ liệu CSV</button><button id="backup">Sao lưu dữ liệu JSON</button><label class="button" style="margin:0">Khôi phục JSON<input id="restore" type="file" accept=".json,application/json" class="hidden"></label><button id="reset" class="danger">Xóa dữ liệu đã lưu</button></div>
-  <p class="small">Dữ liệu tự lưu trên trình duyệt của thiết bị này. Hãy sao lưu JSON định kỳ để tránh mất dữ liệu khi đổi máy hoặc xóa dữ liệu trình duyệt.</p>
+  <div class="actions"><button class="primary" id="export">Xuất dữ liệu CSV</button><button id="backup" class="primary">Sao lưu đầy đủ JSON (kèm ảnh)</button><label class="button" style="margin:0">Khôi phục JSON<input id="restore" type="file" accept=".json,application/json" class="hidden"></label><button id="reset" class="danger">Xóa dữ liệu đã lưu</button></div>
+  <p class="small">Dữ liệu và ảnh tự lưu trên thiết bị. File JSON sao lưu chứa toàn bộ sơ đồ, hồ sơ cây, lịch sử, thùng rác cây và ảnh gốc; có thể khôi phục trên thiết bị khác bằng file sao lưu, không cần tài khoản đám mây. Hãy tải file JSON về nơi an toàn sau mỗi lần cập nhật quan trọng.</p>
 </section>
 <aside class="panel" id="detailPanel">
   <div class="detail-topbar"><button type="button" id="backToGarden" class="primary">← Về vườn</button><span id="detailTopLabel">Thông tin cây</span></div>
@@ -191,9 +171,12 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
     <label>Phân bón / thuốc đã dùng</label><textarea id="treatment" rows="2" placeholder="Tên sản phẩm, hoạt chất, liều lượng, ngày dùng…"></textarea>
     <label>Việc cần làm tiếp theo</label><textarea id="next" rows="2" placeholder="VD: kiểm tra rễ, theo dõi đọt sau 3 ngày…"></textarea>
     <div class="fieldrow"><div><label>Ngày hẹn kiểm tra lại</label><input id="followup" type="date"></div><div><label>Sản lượng / ghi chú trái</label><input id="yield" placeholder="VD: 8 trái, ước 15 kg"></div></div>
-    <label>Hình ảnh cây / triệu chứng</label>
-    <div class="photo-box"><input id="photos" type="file" accept="image/*" multiple>
-    <p class="small">Chọn ảnh lá, thân, rễ hoặc vùng bị bệnh (tối đa 5 MB/ảnh).</p><div id="photoGallery" class="photo-gallery"></div></div>
+    <label>Ảnh triệu chứng / sâu bệnh</label>
+    <div class="photo-box"><input id="symptomPhotosInput" type="file" accept="image/*" multiple>
+    <p class="small">Tải ảnh lá, thân, rễ hoặc dấu hiệu sâu bệnh (tối đa 5 MB/ảnh).</p><div id="symptomPhotoGallery" class="photo-gallery"></div></div>
+    <label>Ảnh phân bón / thuốc đã dùng</label>
+    <div class="photo-box"><input id="treatmentPhotosInput" type="file" accept="image/*" multiple>
+    <p class="small">Tải ảnh bao bì, nhãn sản phẩm hoặc thuốc đã sử dụng (tối đa 5 MB/ảnh).</p><div id="treatmentPhotoGallery" class="photo-gallery"></div></div>
     <label>Ghi chú khác</label><textarea id="notes" rows="3" placeholder="Ghi thêm thông tin quan sát…"></textarea>
     <div class="actions"><button class="primary" id="save">Lưu thông tin cây</button><button id="duplicate">Sao chép ghi chú sang cây khác…</button><button id="history">Xem lịch sử</button></div>
     <div id="historyBox" class="hidden"></div>
@@ -221,72 +204,19 @@ const statusEmoji={healthy:'🌿',watch:'👀',sick:'🩹',dead:'⚫',harvest:'�
 const organLabel={good:'Tốt',watch:'Theo dõi',sick:'Sâu bệnh'};
 function overallStatus(d){const s=[d.leafStatus,d.stemStatus,d.rootStatus,d.flowerStatus,d.fruitStatus];return s.includes('sick')?'sick':s.includes('watch')?'watch':'healthy'}
 function hasFruit(d){return Number(d.fruitCount||0)>0}
-let rows=8, cols=10, selected=null, data={}, historyData={}, pendingPhotos=[], deletedTrees=[], treePositions={}, customTrees=[], deleteMode=false, deleteSelection=new Set();
+let rows=8, cols=10, selected=null, data={}, historyData={}, pendingPhotos=[], pendingSymptomPhotos=[], pendingTreatmentPhotos=[], deletedTrees=[], treePositions={}, customTrees=[], deletedTreeArchive={}, deleteMode=false, deleteSelection=new Set();
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
 function makeId(r,c){return String.fromCharCode(65+r)+'-'+String(c+1).padStart(2,'0')}
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x){rows=x.rows||8;cols=x.cols||10;data=x.data||{};historyData=x.history||{};deletedTrees=x.deletedTrees||[];treePositions=x.treePositions||{};customTrees=x.customTrees||[]}}catch(e){}}
-let supabaseClient=null, cloudUser=null, cloudBusy=false;
-function localPayload(){return {rows,cols,data,history:historyData,deletedTrees,treePositions,customTrees}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x){rows=x.rows||8;cols=x.cols||10;data=x.data||{};historyData=x.history||{};deletedTrees=x.deletedTrees||[];treePositions=x.treePositions||{};customTrees=x.customTrees||[];deletedTreeArchive=x.deletedTreeArchive||{}}}catch(e){}}
+function localPayload(){return {format:'durian-garden-backup',version:2,createdAt:new Date().toISOString(),rows,cols,data,history:historyData,deletedTrees,treePositions,customTrees,deletedTreeArchive}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(localPayload()));}
-function cloudMessage(msg){const el=document.getElementById('cloudStatus');if(el)el.textContent=msg}
-function initSupabase(){
- const url=localStorage.getItem('durian_sb_url')||$('sbUrl').value.trim();
- const key=localStorage.getItem('durian_sb_key')||$('sbKey').value.trim();
- if(!url||!key){cloudMessage('Nhập Project URL và Publishable/anon key rồi nhấn “Lưu cấu hình trên thiết bị”.');return false}
- if(!window.supabase){cloudMessage('Không tải được thư viện kết nối. Kiểm tra internet rồi tải lại trang.');return false}
- supabaseClient=window.supabase.createClient(url,key);
- return true;
+async function showPhotoImage(img,photo){
+ if(typeof photo==='string'){img.src=photo;return}
+ img.alt='Ảnh không có dữ liệu nhúng trong bản sao lưu.';img.title=img.alt;
 }
-function readCloudConfig(){ $('sbUrl').value=localStorage.getItem('durian_sb_url')||''; $('sbKey').value=localStorage.getItem('durian_sb_key')||''; }
-async function cloudSave(){
- if(!supabaseClient||!cloudUser){cloudMessage('Hãy cấu hình và đăng nhập trước.');return}
- cloudBusy=true;cloudMessage('Đang đồng bộ dữ liệu lên đám mây…');
- try{
-  const payload=localPayload();
-  const {error}=await supabaseClient.from('orchard_data').upsert({user_id:cloudUser.id,payload:payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(error)throw error;
-  cloudMessage('Đã đồng bộ thành công lúc '+new Date().toLocaleString('vi-VN')+'. Mở tài khoản này trên thiết bị khác và nhấn “Đăng nhập và tải dữ liệu”.');
- }catch(e){cloudMessage('Đồng bộ thất bại: '+(e.message||e));}
- finally{cloudBusy=false}
-}
-async function cloudLoad(){
- if(!supabaseClient||!cloudUser)return;
- cloudBusy=true;cloudMessage('Đang tải dữ liệu từ đám mây…');
- try{
-  const {data:row,error}=await supabaseClient.from('orchard_data').select('payload,updated_at').eq('user_id',cloudUser.id).maybeSingle();
-  if(error)throw error;
-  if(row&&row.payload){
-   if(confirm('Tải dữ liệu đám mây về và thay thế dữ liệu hiện có trên thiết bị này? Nên sao lưu JSON trước nếu có dữ liệu quan trọng.')){
-    rows=row.payload.rows||8;cols=row.payload.cols||10;data=row.payload.data||{};historyData=row.payload.history||{};deletedTrees=row.payload.deletedTrees||[];treePositions=row.payload.treePositions||{};customTrees=row.payload.customTrees||[];
-    persist();selected=null;document.body.classList.remove('detail-open');$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render();
-   }
-   cloudMessage('Đã đọc dữ liệu đám mây'+(row.updated_at?' cập nhật '+new Date(row.updated_at).toLocaleString('vi-VN'):'')+'.');
-  }else{
-   cloudMessage('Tài khoản chưa có dữ liệu đám mây. Nhấn “Đồng bộ ngay” để tải dữ liệu hiện tại lên.');
-  }
- }catch(e){cloudMessage('Không tải được dữ liệu: '+(e.message||e));}
- finally{cloudBusy=false}
-}
-async function cloudRegister(){
- if(!initSupabase())return;
- const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
- if(!email||password.length<6){cloudMessage('Nhập email và mật khẩu ít nhất 6 ký tự.');return}
- const {data,error}=await supabaseClient.auth.signUp({email,password});
- if(error){cloudMessage('Tạo tài khoản thất bại: '+error.message);return}
- cloudUser=data.user;
- cloudMessage(data.session?'Đã tạo tài khoản và đăng nhập. Nhấn Đồng bộ ngay.':'Đã gửi email xác nhận nếu dự án yêu cầu. Xác nhận email rồi đăng nhập.');
-}
-async function cloudLogin(){
- if(!initSupabase())return;
- const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
- const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
- if(error){cloudMessage('Đăng nhập thất bại: '+error.message);return}
- cloudUser=data.user;cloudMessage('Đăng nhập thành công: '+email);await cloudLoad();
-}
-async function cloudLogout(){if(supabaseClient)await supabaseClient.auth.signOut();cloudUser=null;cloudMessage('Đã đăng xuất tài khoản đồng bộ.')}
 
-function treeData(id){return data[id]||{id,status:'healthy',date:today(),age:'',stage:'Đi đọt',severity:'1',symptoms:'',treatment:'',next:'',followup:'',yield:'',notes:'',photos:[],leafStatus:'good',stemStatus:'good',rootStatus:'good',flowerStatus:'good',fruitStatus:'good',branchCount:'',fruitCount:'',leafStage:'Nhú mầm / nhú đọt',leafStart:'',flowerStage:'Chưa phân hóa / chưa có hoa',flowerStart:'',fruitStage:'Chưa có trái',fruitStart:''}}
+function treeData(id){return data[id]||{id,status:'healthy',date:today(),age:'',stage:'Đi đọt',severity:'1',symptoms:'',treatment:'',next:'',followup:'',yield:'',notes:'',photos:[],symptomPhotos:[],treatmentPhotos:[],leafStatus:'good',stemStatus:'good',rootStatus:'good',flowerStatus:'good',fruitStatus:'good',branchCount:'',fruitCount:'',leafStage:'Nhú mầm / nhú đọt',leafStart:'',flowerStage:'Chưa phân hóa / chưa có hoa',flowerStart:'',fruitStage:'Chưa có trái',fruitStart:''}}
 function defaultPosition(id){
  const m=id.match(/^([A-Z])-(\d+)$/);
  if(m)return {x:(Number(m[2])-1)*74+4,y:(m[1].charCodeAt(0)-65)*128+4};
@@ -323,8 +253,8 @@ function render(){
 function mapScale(){const m=$('map');const t=getComputedStyle(m).transform;if(!t||t==='none')return 1;const a=t.match(/^matrix\(([^,]+)/);return a?Number(a[1])||1:1}
 const fields=['treeId','date','age','stage','severity','symptoms','treatment','next','followup','yield','notes','leafStage','leafStart','flowerStage','flowerStart','fruitStage','fruitStart','leafStatus','stemStatus','rootStatus','flowerStatus','fruitStatus','branchCount','fruitCount'];
 const keys={treeId:'id',date:'date',age:'age',stage:'stage',severity:'severity',symptoms:'symptoms',treatment:'treatment',next:'next',followup:'followup',yield:'yield',notes:'notes',leafStage:'leafStage',leafStart:'leafStart',flowerStage:'flowerStage',flowerStart:'flowerStart',fruitStage:'fruitStage',fruitStart:'fruitStart',leafStatus:'leafStatus',stemStatus:'stemStatus',rootStatus:'rootStatus',flowerStatus:'flowerStatus',fruitStatus:'fruitStatus',branchCount:'branchCount',fruitCount:'fruitCount'};
-function selectTree(id){selected=id;document.body.classList.add('detail-open');const d={...treeData(id),...{branchCount:treeData(id).branchCount??'',fruitCount:treeData(id).fruitCount??'',leafStatus:treeData(id).leafStatus||'good',stemStatus:treeData(id).stemStatus||'good',rootStatus:treeData(id).rootStatus||'good',flowerStatus:treeData(id).flowerStatus||'good',fruitStatus:treeData(id).fruitStatus||'good',leafStage:treeData(id).leafStage||'Nhú mầm / nhú đọt',flowerStage:treeData(id).flowerStage||'Chưa phân hóa / chưa có hoa',fruitStage:treeData(id).fruitStage||'Chưa có trái'}};$('detailTitle').textContent='Cây '+id;$('detailTopLabel').textContent='Thông tin cây '+id;$('detailHint').classList.add('hidden');$('editor').classList.remove('hidden');fields.forEach(f=>$(f).value=d[keys[f]]??'');pendingPhotos=(d.photos||[]).slice();renderPhotos();$('photos').value='';updatePhaseDays();$('historyBox').classList.add('hidden');render()}
-function getForm(){let d={};fields.forEach(f=>d[keys[f]]=$(f).value.trim());d.photos=pendingPhotos.slice();
+function selectTree(id){selected=id;document.body.classList.add('detail-open');const d={...treeData(id),...{branchCount:treeData(id).branchCount??'',fruitCount:treeData(id).fruitCount??'',leafStatus:treeData(id).leafStatus||'good',stemStatus:treeData(id).stemStatus||'good',rootStatus:treeData(id).rootStatus||'good',flowerStatus:treeData(id).flowerStatus||'good',fruitStatus:treeData(id).fruitStatus||'good',leafStage:treeData(id).leafStage||'Nhú mầm / nhú đọt',flowerStage:treeData(id).flowerStage||'Chưa phân hóa / chưa có hoa',fruitStage:treeData(id).fruitStage||'Chưa có trái'}};$('detailTitle').textContent='Cây '+id;$('detailTopLabel').textContent='Thông tin cây '+id;$('detailHint').classList.add('hidden');$('editor').classList.remove('hidden');fields.forEach(f=>$(f).value=d[keys[f]]??'');pendingPhotos=(d.photos||[]).slice();pendingSymptomPhotos=(d.symptomPhotos||[]).slice();pendingTreatmentPhotos=(d.treatmentPhotos||[]).slice();renderPhotos();$('symptomPhotosInput').value='';$('treatmentPhotosInput').value='';updatePhaseDays();$('historyBox').classList.add('hidden');render()}
+function getForm(){let d={};fields.forEach(f=>d[keys[f]]=$(f).value.trim());d.photos=pendingPhotos.slice();d.symptomPhotos=pendingSymptomPhotos.slice();d.treatmentPhotos=pendingTreatmentPhotos.slice();
  const states=[d.leafStatus,d.stemStatus,d.rootStatus,d.flowerStatus,d.fruitStatus].filter(Boolean);
  d.status=states.includes('sick')?'sick':states.includes('watch')?'watch':'healthy';
  return d}
@@ -367,9 +297,34 @@ function refreshStageIllustrations(){['leaf','flower','fruit'].forEach(type=>ren
 
 function elapsedDays(dateText){if(!dateText)return null;const start=new Date(dateText+'T00:00:00');if(Number.isNaN(start.getTime()))return null;const now=new Date();now.setHours(0,0,0,0);return Math.max(0,Math.floor((now-start)/86400000)+1)}
 function updatePhaseDays(){[['leafStart','leafDays'],['flowerStart','flowerDays'],['fruitStart','fruitDays']].forEach(([input,out])=>{const n=elapsedDays($(input).value);$(out).textContent='Số ngày ở giai đoạn này: '+(n===null?'chưa nhập ngày':n+' ngày')})}
-function renderPhotos(){const g=$('photoGallery');g.innerHTML='';pendingPhotos.forEach((src,i)=>{const item=document.createElement('div');item.className='photo-item';const img=document.createElement('img');img.src=src;img.alt='Ảnh cây '+(selected||'');const b=document.createElement('button');b.type='button';b.textContent='Xóa ảnh';b.onclick=()=>{pendingPhotos.splice(i,1);renderPhotos()};item.append(img,b);g.appendChild(item)});if(!pendingPhotos.length)g.innerHTML='<div class="small">Chưa có ảnh nào được thêm.</div>'}
-$('photos').addEventListener('change',async e=>{for(const file of Array.from(e.target.files||[])){if(!file.type.startsWith('image/'))continue;if(file.size>5*1024*1024){alert('Ảnh '+file.name+' lớn hơn 5 MB.');continue}try{const src=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});pendingPhotos.push(src)}catch(err){alert('Không đọc được ảnh '+file.name)}}renderPhotos();e.target.value=''})
-function save(){
+function renderPhotoGroup(galleryId,photos,removeFn,emptyText){
+ const g=$(galleryId);g.innerHTML='';
+ photos.forEach((src,i)=>{
+  const item=document.createElement('div');item.className='photo-item';
+  const img=document.createElement('img');img.alt='Đang tải ảnh cây '+(selected||'');showPhotoImage(img,src);
+  const b=document.createElement('button');b.type='button';b.textContent='Xóa ảnh';b.onclick=()=>{removeFn(i);renderPhotos()};
+  item.append(img,b);g.appendChild(item);
+ });
+ if(!photos.length)g.innerHTML='<div class="small">'+emptyText+'</div>';
+}
+function renderPhotos(){
+ renderPhotoGroup('symptomPhotoGallery',pendingSymptomPhotos,i=>pendingSymptomPhotos.splice(i,1),'Chưa có ảnh triệu chứng / sâu bệnh.');
+ renderPhotoGroup('treatmentPhotoGallery',pendingTreatmentPhotos,i=>pendingTreatmentPhotos.splice(i,1),'Chưa có ảnh phân bón / thuốc.');
+}
+async function readPhotoFiles(input, target){
+ for(const file of Array.from(input.files||[])){
+  if(!file.type.startsWith('image/'))continue;
+  if(file.size>5*1024*1024){alert('Ảnh '+file.name+' lớn hơn 5 MB.');continue}
+  try{
+   const src=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});
+   target.push(src);
+  }catch(err){alert('Không đọc được ảnh '+file.name)}
+ }
+ renderPhotos();input.value='';
+}
+$('symptomPhotosInput').addEventListener('change',e=>readPhotoFiles(e.target,pendingSymptomPhotos));
+$('treatmentPhotosInput').addEventListener('change',e=>readPhotoFiles(e.target,pendingTreatmentPhotos));
+async function save(){
  if(!selected)return;const old=treeData(selected),d=getForm();if(!d.id){alert('Vui lòng nhập mã cây.');return}
  const newId=d.id.toUpperCase().replace(/\s+/g,'');const oldKey=selected;const isCustom=customTrees.includes(oldKey);
  const duplicateKey=treeIds().find(key=>key!==oldKey&&(treeData(key).id||key).toUpperCase()===newId);
@@ -380,7 +335,8 @@ function save(){
  historyData[newId]=historyData[newId].slice(0,500);
  if(isCustom){delete data[oldKey];data[newId]=d;customTrees=customTrees.map(x=>x===oldKey?newId:x);if(treePositions[oldKey]&&oldKey!==newId){treePositions[newId]=treePositions[oldKey];delete treePositions[oldKey]}if(deletedTrees.includes(oldKey))deletedTrees=deletedTrees.map(x=>x===oldKey?newId:x);selected=newId;}
  else {data[oldKey]=d;selected=oldKey;}
- persist();selectTree(selected);render();if(cloudUser)cloudSave();alert('Đã lưu thông tin cây. Mã hiển thị trên sơ đồ: '+newId)
+ persist();selectTree(selected);render();
+ alert('Đã lưu thông tin cây trên thiết bị. Mã cây: '+newId+'\nMuốn giữ bản sao độc lập, hãy chọn “Sao lưu đầy đủ JSON (kèm ảnh)”.');
 }
 function renderTodos(){
  const items=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const id=makeId(r,c),d=treeData(id);if(d.status==='sick'||d.status==='watch'||d.status==='dead'||(d.followup&&d.followup<=today()))items.push({id,d})}
@@ -389,8 +345,8 @@ function renderTodos(){
 }
 $('save').onclick=save;['leafStart','flowerStart','fruitStart'].forEach(id=>$(id).addEventListener('change',updatePhaseDays));
 $('search').oninput=render;$('filter').onchange=render;
-$('addRow').onclick=()=>{if(rows>=26){alert('Tối đa 26 hàng (A–Z).');return}rows++;persist();render();if(cloudUser)cloudSave()};
-$('addCol').onclick=()=>{if(cols>=40){alert('Tối đa 40 cột.');return}cols++;persist();render();if(cloudUser)cloudSave()};
+$('addRow').onclick=()=>{if(rows>=26){alert('Tối đa 26 hàng (A–Z).');return}rows++;persist();render();};
+$('addCol').onclick=()=>{if(cols>=40){alert('Tối đa 40 cột.');return}cols++;persist();render();};
 $('addSingleTree').onclick=()=>{
  let id=prompt('Nhập mã cho cây mới (ví dụ: CAY-LE-01 hoặc K-01):');if(!id)return;
  id=id.toUpperCase().replace(/\s+/g,'');
@@ -400,15 +356,28 @@ $('addSingleTree').onclick=()=>{
  const p=prompt('Vị trí ban đầu theo dạng x,y tính bằng pixel, hoặc để trống để đặt cạnh sơ đồ (ví dụ: 300,150):','');
  if(p&&/^\s*\d+\s*,\s*\d+\s*$/.test(p)){const [x,y]=p.split(',').map(Number);treePositions[id]={x,y}}
  else {const ids=treeIds().filter(x=>x!==id);const last=ids.map(x=>treePositions[x]||defaultPosition(x)).reduce((a,b)=>({x:Math.max(a.x,b.x),y:Math.max(a.y,b.y)}),{x:0,y:0});treePositions[id]={x:last.x+80,y:last.y}}
- persist();render();selectTree(id);if(cloudUser)cloudSave();
+ persist();render();selectTree(id);
 };
 $('history').onclick=()=>{
  const h=historyData[selected]||[];
  $('historyBox').classList.remove('hidden');
  $('historyBox').innerHTML='<h3>Lịch sử ghi nhận — '+selected+'</h3>'+
  '<p class="small">Mỗi lần lưu sẽ giữ lại bản ghi trước đó để so sánh theo ngày. Bản ghi mới nhất nằm trên cùng.</p>'+
- (h.length?h.map((x,i)=>`<div class="record"><strong>${x.savedAt?new Date(x.savedAt).toLocaleString('vi-VN'):(x.date||'Không rõ ngày')} — ${x.id||selected}</strong><div><span class="statusbadge">${statusNames[x.status]||x.status||'Chưa rõ'}</span> <span class="statusbadge">${x.stage||''}</span></div><div class="small">Tuổi cây: ${x.age||'Chưa ghi'} năm · Lá: ${x.leafStage||'Chưa ghi'} (${x.leafStart||'chưa có ngày'}) · Hoa: ${x.flowerStage||'Chưa ghi'} (${x.flowerStart||'chưa có ngày'}) · Trái: ${x.fruitStage||'Chưa ghi'} (${x.fruitStart||'chưa có ngày'})</div><div>${x.symptoms||'Không ghi triệu chứng'}</div><div class="small">Phân bón/thuốc: ${x.treatment||'Chưa ghi'}<br>Việc tiếp theo: ${x.next||'Chưa ghi'}${x.followup?'<br>Hẹn kiểm tra: '+x.followup:''}</div></div>`).join(''):'Chưa có lịch sử cũ. Từ lần cập nhật tiếp theo, phần mềm sẽ lưu lại trạng thái trước đó để theo dõi.')+
+ (h.length?h.map((x,i)=>`<div class="record"><strong>${x.savedAt?new Date(x.savedAt).toLocaleString('vi-VN'):(x.date||'Không rõ ngày')} — ${x.id||selected}</strong><div><span class="statusbadge">${statusNames[x.status]||x.status||'Chưa rõ'}</span> <span class="statusbadge">${x.stage||''}</span></div><div class="small">Tuổi cây: ${x.age||'Chưa ghi'} năm · Lá: ${x.leafStage||'Chưa ghi'} (${x.leafStart||'chưa có ngày'}) · Hoa: ${x.flowerStage||'Chưa ghi'} (${x.flowerStart||'chưa có ngày'}) · Trái: ${x.fruitStage||'Chưa ghi'} (${x.fruitStart||'chưa có ngày'})</div><div><strong>Triệu chứng / sâu bệnh:</strong> ${x.symptoms||'Không ghi triệu chứng'} ${((x.symptomPhotos||[]).length)?`<button type="button" class="history-photo-btn" data-photo-kind="symptom" data-history-index="${i}">Xem ảnh (${x.symptomPhotos.length})</button>`:''}</div><div class="small">Phân bón/thuốc: ${x.treatment||'Chưa ghi'} ${((x.treatmentPhotos||[]).length)?`<button type="button" class="history-photo-btn" data-photo-kind="treatment" data-history-index="${i}">Xem ảnh (${x.treatmentPhotos.length})</button>`:''}<br>Việc tiếp theo: ${x.next||'Chưa ghi'}${x.followup?'<br>Hẹn kiểm tra: '+x.followup:''}</div></div>`).join(''):'Chưa có lịch sử cũ. Từ lần cập nhật tiếp theo, phần mềm sẽ lưu lại trạng thái trước đó để theo dõi.')+
  `<div class="actions"><button id="exportHistory">Xuất lịch sử cây này (CSV)</button></div>`;
+ $('historyBox').querySelectorAll('.history-photo-btn').forEach(btn=>btn.onclick=()=>{
+  const idx=Number(btn.dataset.historyIndex),kind=btn.dataset.photoKind,record=h[idx];
+  const photos=kind==='symptom'?(record.symptomPhotos||[]):(record.treatmentPhotos||[]);
+  if(!photos.length){alert('Bản ghi này không có ảnh.');return}
+  const overlay=document.createElement('div');
+  overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.88);overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:center';
+  const close=document.createElement('button');close.textContent='Đóng';close.style.cssText='position:sticky;top:0;align-self:flex-start;padding:10px 18px;z-index:2';
+  close.onclick=()=>overlay.remove();overlay.appendChild(close);
+  const heading=document.createElement('strong');heading.style.color='white';heading.textContent=kind==='symptom'?'Ảnh triệu chứng / sâu bệnh':'Ảnh phân bón / thuốc';overlay.appendChild(heading);
+  photos.forEach(src=>{const img=document.createElement('img');img.alt='Đang tải ảnh…';img.style.cssText='display:block;max-width:100%;max-height:70vh;object-fit:contain;border-radius:8px';showPhotoImage(img,src);overlay.appendChild(img)});
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});
+  document.body.appendChild(overlay);
+ });
  const ex=$('exportHistory');if(ex)ex.onclick=()=>{
   const cols=['savedAt','id','date','status','age','stage','leafStage','leafStart','flowerStage','flowerStart','fruitStage','fruitStart','symptoms','treatment','next','followup','yield','notes'];
   const csv=[cols.join(','),...h.map(o=>cols.map(k=>'"'+String(o[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');
@@ -423,12 +392,13 @@ $('copySelectAll').onclick=()=>{$('copyTreeList').querySelectorAll('input[type=c
 $('copyClearAll').onclick=()=>{$('copyTreeList').querySelectorAll('input[type=checkbox]').forEach(cb=>cb.checked=false)};
 $('copyCancel').onclick=closeCopyModal;
 $('copyModal').addEventListener('click',e=>{if(e.target===$('copyModal'))closeCopyModal()});
-$('copyConfirm').onclick=()=>{const targets=[...$('copyTreeList').querySelectorAll('input[type=checkbox]:checked')].map(cb=>cb.value);if(!targets.length){alert('Hãy chọn ít nhất một cây.');return}const src=getForm();targets.forEach(key=>{const d=treeData(key);d.notes=src.notes;d.treatment=src.treatment;d.next=src.next;data[key]=d});persist();render();if(cloudUser)cloudSave();closeCopyModal();alert('Đã sao chép ghi chú, phân bón/thuốc và việc tiếp theo sang '+targets.map(key=>treeData(key).id||key).join(', '))};
+$('copyConfirm').onclick=()=>{const targets=[...$('copyTreeList').querySelectorAll('input[type=checkbox]:checked')].map(cb=>cb.value);if(!targets.length){alert('Hãy chọn ít nhất một cây.');return}const src=getForm();targets.forEach(key=>{const d=treeData(key);d.notes=src.notes;d.treatment=src.treatment;d.next=src.next;data[key]=d});persist();render();closeCopyModal();alert('Đã sao chép ghi chú, phân bón/thuốc và việc tiếp theo sang '+targets.map(key=>treeData(key).id||key).join(', '))};
 $('export').onclick=()=>{const all=treeIds().map(id=>treeData(id));const headers=['id','date','status','age','stage','severity','symptoms','treatment','next','followup','yield','notes'];const csv=[headers.join(','),...all.map(o=>headers.map(k=>'"'+String(o[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),'so-do-sau-rieng.csv')};
-$('backup').onclick=()=>download(new Blob([JSON.stringify({rows,cols,data,history:historyData,deletedTrees,treePositions,customTrees},null,2)],{type:'application/json'}),'sao-luu-vuon-sau-rieng.json');
+$('backup').onclick=()=>{try{const payload=localPayload();const json=JSON.stringify(payload);const photoCount=countEmbeddedPhotos(payload);const blob=new Blob([json],{type:'application/json'});download(blob,'sao-luu-day-du-vuon-sau-rieng-'+today()+'.json');alert('Đã tạo bản sao lưu đầy đủ.\nẢnh được nhúng trong file: '+photoCount+' ảnh.\nDung lượng: '+(blob.size/1024/1024).toFixed(2)+' MB.\nHãy giữ file này ở nơi an toàn.');}catch(err){alert('Không thể tạo bản sao lưu: '+(err.message||err));}};
+function countEmbeddedPhotos(payload){let n=0;const scan=o=>{if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(scan);return}for(const [k,v] of Object.entries(o)){if(['photos','symptomPhotos','treatmentPhotos'].includes(k)&&Array.isArray(v))n+=v.filter(x=>typeof x==='string'&&x.startsWith('data:image/')).length;else if(v&&typeof v==='object')scan(v)}};scan(payload.data);scan(payload.history);scan(payload.deletedTreeArchive);return n;}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
-$('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x.data||!x.rows||!x.cols)throw Error();rows=x.rows;cols=x.cols;data=x.data;historyData=x.history||{};deletedTrees=x.deletedTrees||[];treePositions=x.treePositions||{};customTrees=x.customTrees||[];persist();selected=null;document.body.classList.remove('detail-open');$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render();alert('Khôi phục dữ liệu thành công.')}catch(err){alert('Tệp JSON không đúng định dạng sao lưu của phần mềm.')}e.target.value=''};
-$('reset').onclick=()=>{if(confirm('Xóa toàn bộ dữ liệu đã lưu trên trình duyệt này? Hãy sao lưu trước nếu cần.')){localStorage.removeItem(KEY);rows=8;cols=10;data={};historyData={};deletedTrees=[];treePositions={};customTrees=[];selected=null;$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render()}};
+$('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x.data||!x.rows||!x.cols)throw Error('Thiếu dữ liệu sơ đồ');if(!confirm('Khôi phục bản sao lưu này? Toàn bộ dữ liệu hiện tại trên thiết bị sẽ được thay thế.'))return;rows=x.rows;cols=x.cols;data=x.data;historyData=x.history||{};deletedTrees=x.deletedTrees||[];treePositions=x.treePositions||{};customTrees=x.customTrees||[];deletedTreeArchive=x.deletedTreeArchive||{};persist();selected=null;document.body.classList.remove('detail-open');$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render();alert('Khôi phục thành công cả dữ liệu và ảnh được nhúng trong file JSON.');}catch(err){alert('Không thể khôi phục: '+(err.message||'Tệp JSON không đúng định dạng sao lưu của phần mềm.'));}finally{e.target.value=''}};
+$('reset').onclick=()=>{if(confirm('Xóa toàn bộ dữ liệu đã lưu trên trình duyệt này? Hãy sao lưu trước nếu cần.')){localStorage.removeItem(KEY);rows=8;cols=10;data={};historyData={};deletedTrees=[];treePositions={};customTrees=[];deletedTreeArchive={};selected=null;$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render()}};
 
 function initVietnameseDatePickers(){
  const monthNames=['Tháng Một','Tháng Hai','Tháng Ba','Tháng Tư','Tháng Năm','Tháng Sáu','Tháng Bảy','Tháng Tám','Tháng Chín','Tháng Mười','Tháng Mười Một','Tháng Mười Hai'];
@@ -492,12 +462,6 @@ function initVietnameseDatePickers(){
 }
 
 initVietnameseDatePickers();
-$('cloudConfig').onclick=()=>{const url=$('sbUrl').value.trim(),key=$('sbKey').value.trim();if(!url.startsWith('https://')||!key){cloudMessage('Nhập Project URL HTTPS và Publishable/anon key hợp lệ.');return}localStorage.setItem('durian_sb_url',url);localStorage.setItem('durian_sb_key',key);initSupabase();cloudMessage('Đã lưu cấu hình trên thiết bị này. Tiếp theo tạo tài khoản hoặc đăng nhập.');};
-$('cloudRegister').onclick=cloudRegister;
-$('cloudLogin').onclick=cloudLogin;
-$('cloudSync').onclick=cloudSave;
-$('cloudLogout').onclick=cloudLogout;
-readCloudConfig();
 
 $('deleteTree').onclick=()=>{
  const btn=$('deleteTree');
@@ -511,12 +475,33 @@ $('deleteTree').onclick=()=>{
  const names=ids.join(', ');
  if(!confirm('Bạn chắc chắn muốn xóa '+ids.length+' cây ('+names+') khỏi sơ đồ và xóa toàn bộ hồ sơ/lịch sử của các cây này?'))return;
  deletedTrees=[...new Set([...deletedTrees,...ids])];
- ids.forEach(id=>{delete data[id];delete historyData[id];delete treePositions[id];customTrees=customTrees.filter(x=>x!==id)});
+ ids.forEach(id=>{
+  deletedTreeArchive[id]={data:data[id]||treeData(id),history:historyData[id]||[],position:treePositions[id]||defaultPosition(id),custom:customTrees.includes(id),deletedAt:new Date().toISOString()};
+  delete data[id];delete historyData[id];delete treePositions[id];customTrees=customTrees.filter(x=>x!==id);
+ });
  deleteMode=false;deleteSelection.clear();btn.textContent='Xóa cây';
  selected=null;document.body.classList.remove('detail-open');$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');
  $('moveModeHint').textContent='Kéo nền để di chuyển sơ đồ · Bật “Di chuyển” để kéo cây đến vị trí khác · Dùng 2 ngón để thu phóng';
- persist();render();if(cloudUser)cloudSave();
+ persist();render();
 };
+
+$('treeTrash').onclick=()=>{
+ const ids=Object.keys(deletedTreeArchive||{});
+ if(!ids.length){alert('Thùng rác chưa có cây nào.');return}
+ const list=ids.map((id,i)=>(i+1)+'. '+id+' — '+new Date(deletedTreeArchive[id].deletedAt).toLocaleString('vi-VN')).join('\\n');
+ const v=prompt('Chọn cây muốn khôi phục bằng số thứ tự:\\n\\n'+list);
+ if(v===null)return;const n=Number(v)-1;
+ if(!Number.isInteger(n)||n<0||n>=ids.length){alert('Số thứ tự không hợp lệ.');return}
+ const id=ids[n],item=deletedTreeArchive[id];
+ if(!confirm('Khôi phục cây '+id+' cùng hồ sơ và lịch sử?'))return;
+ deletedTrees=deletedTrees.filter(x=>x!==id);
+ if(item.data)data[id]=item.data;if(item.history)historyData[id]=item.history;
+ if(item.position)treePositions[id]=item.position;
+ if(item.custom&&!customTrees.includes(id))customTrees.push(id);
+ delete deletedTreeArchive[id];persist();render();
+ alert('Đã khôi phục cây '+id+'.');
+};
+
 $('backToGarden').onclick=()=>{document.body.classList.remove('detail-open');};
 function initMapPanZoom(){
  const viewport=$('mapViewport'),map=$('map');
@@ -559,7 +544,7 @@ function initMapPanZoom(){
   if(gesture.mode==='pan'){tx=gesture.startTx+dx;ty=gesture.startTy+dy;apply()}
   else if(gesture.mode==='tree'&&moveMode){const x=Math.max(0,gesture.treeX+dx/scale),y=Math.max(0,gesture.treeY+dy/scale);gesture.treeEl.style.left=x+'px';gesture.treeEl.style.top=y+'px';treePositions[gesture.treeId]={x,y}}
  },{passive:false});
- const finishTouch=e=>{if(e.touches.length<2)pinchStart=0;if(e.touches.length!==0||!gesture)return;const g=gesture;gesture=null;if(g.mode==='tree'&&g.moved){persist();render();if(cloudUser)cloudSave()}else if(g.mode==='pan'&&!g.moved&&g.tapTreeId){if(deleteMode){if(deleteSelection.has(g.tapTreeId))deleteSelection.delete(g.tapTreeId);else deleteSelection.add(g.tapTreeId);lastTapId=null;lastTapTime=0;render()}else{const now=Date.now();if(lastTapId===g.tapTreeId&&now-lastTapTime<450){lastTapId=null;lastTapTime=0;selectTree(g.tapTreeId)}else{lastTapId=g.tapTreeId;lastTapTime=now}}}else if(g.mode==='pan'&&g.moved){lastTapId=null;lastTapTime=0}};
+ const finishTouch=e=>{if(e.touches.length<2)pinchStart=0;if(e.touches.length!==0||!gesture)return;const g=gesture;gesture=null;if(g.mode==='tree'&&g.moved){persist();render();}else if(g.mode==='pan'&&!g.moved&&g.tapTreeId){if(deleteMode){if(deleteSelection.has(g.tapTreeId))deleteSelection.delete(g.tapTreeId);else deleteSelection.add(g.tapTreeId);lastTapId=null;lastTapTime=0;render()}else{const now=Date.now();if(lastTapId===g.tapTreeId&&now-lastTapTime<450){lastTapId=null;lastTapTime=0;selectTree(g.tapTreeId)}else{lastTapId=g.tapTreeId;lastTapTime=now}}}else if(g.mode==='pan'&&g.moved){lastTapId=null;lastTapTime=0}};
  viewport.addEventListener('touchend',finishTouch,{passive:false});
  viewport.addEventListener('touchcancel',()=>{gesture=null;pinchStart=0},{passive:false});
  viewport.addEventListener('click',e=>{if(e.target.closest('.tree')&&moveMode){e.preventDefault();e.stopPropagation()}},true);

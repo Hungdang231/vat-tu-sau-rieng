@@ -1,4 +1,4 @@
-const CACHE="durian-materials-v4";
+const CACHE="durian-materials-v5";
 const FILES=["./","./index.html","./so-do-vuon.html","./app.js","./catalog.json","./manifest.webmanifest","./icons/icon-192.png","./icons/icon-512.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));

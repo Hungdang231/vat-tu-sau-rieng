@@ -228,6 +228,54 @@ function hasFruit(d){return Number(d.fruitCount||0)>0}
 let rows=8, cols=10, selected=null, data={}, historyData={}, pendingPhotos=[], pendingSymptomPhotos=[], pendingTreatmentPhotos=[], deletedTrees=[], treePositions={}, customTrees=[], deleteMode=false, deleteSelection=new Set();
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
+// Ảnh được lưu riêng trong IndexedDB; dữ liệu cây/lịch sử chỉ giữ mã tham chiếu.
+const PHOTO_PREFIX='idb-photo:';
+let photoDbPromise=null;
+const photoRefCache=new Map();
+function photoDb(){
+ if(!photoDbPromise)photoDbPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('durianGardenPhotos',1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('photos'))db.createObjectStore('photos',{keyPath:'id'})};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+ return photoDbPromise;
+}
+async function photoPut(dataUrl){
+ const db=await photoDb();const id=crypto.randomUUID?crypto.randomUUID():('p'+Date.now().toString(36)+Math.random().toString(36).slice(2));
+ await new Promise((resolve,reject)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put({id,dataUrl});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+ return PHOTO_PREFIX+id;
+}
+async function photoGet(ref){
+ if(typeof ref!=='string'||!ref.startsWith(PHOTO_PREFIX))return ref;
+ const db=await photoDb(),id=ref.slice(PHOTO_PREFIX.length);
+ return await new Promise((resolve,reject)=>{const req=db.transaction('photos','readonly').objectStore('photos').get(id);req.onsuccess=()=>resolve(req.result?.dataUrl||'');req.onerror=()=>reject(req.error)});
+}
+async function normalizePhotoRefs(){
+ const convert=async list=>{
+  if(!Array.isArray(list))return list;
+  const out=[];
+  for(const src of list){
+   if(typeof src==='string'&&src.startsWith('data:image/')){
+    let ref=photoRefCache.get(src);
+    if(!ref){ref=await photoPut(src);photoRefCache.set(src,ref)}
+    out.push(ref);
+   }else out.push(src);
+  }
+  return out;
+ };
+ for(const group of [data,historyData])for(const key of Object.keys(group||{})){
+  const records=group[key];
+  if(Array.isArray(records)){
+   for(const rec of records){if(!rec||typeof rec!=='object')continue;rec.photos=await convert(rec.photos);rec.symptomPhotos=await convert(rec.symptomPhotos);rec.treatmentPhotos=await convert(rec.treatmentPhotos)}
+  }else if(records&&typeof records==='object'){
+   records.photos=await convert(records.photos);records.symptomPhotos=await convert(records.symptomPhotos);records.treatmentPhotos=await convert(records.treatmentPhotos);
+  }
+ }
+ persist();
+}
+async function setPhotoImage(img,ref){
+ try{img.src=await photoGet(ref)}catch(e){img.alt='Không tải được ảnh đã lưu trên iPhone'}
+}
 function makeId(r,c){return String.fromCharCode(65+r)+'-'+String(c+1).padStart(2,'0')}
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x){rows=x.rows||8;cols=x.cols||10;data=x.data||{};historyData=x.history||{};deletedTrees=x.deletedTrees||[];treePositions=x.treePositions||{};customTrees=x.customTrees||[]}}catch(e){}}
 let supabaseClient=null, cloudUser=null, cloudBusy=false;
@@ -375,7 +423,7 @@ function renderPhotoGroup(galleryId,photos,removeFn,emptyText){
  const g=$(galleryId);g.innerHTML='';
  photos.forEach((src,i)=>{
   const item=document.createElement('div');item.className='photo-item';
-  const img=document.createElement('img');img.src=src;img.alt='Ảnh ghi nhận cây '+(selected||'');
+  const img=document.createElement('img');img.alt='Ảnh ghi nhận cây '+(selected||'');setPhotoImage(img,src);
   const b=document.createElement('button');b.type='button';b.textContent='Xóa ảnh';b.onclick=()=>{removeFn(i);renderPhotos()};
   item.append(img,b);g.appendChild(item);
  });
@@ -391,7 +439,7 @@ async function readPhotoFiles(input, target){
   if(file.size>5*1024*1024){alert('Ảnh '+file.name+' lớn hơn 5 MB.');continue}
   try{
    const src=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});
-   target.push(src);
+   target.push(await photoPut(src));
   }catch(err){alert('Không đọc được ảnh '+file.name)}
  }
  renderPhotos();input.value='';
@@ -447,7 +495,7 @@ $('history').onclick=()=>{
   const close=document.createElement('button');close.textContent='Đóng';close.style.cssText='position:sticky;top:0;align-self:flex-start;padding:10px 18px;z-index:2';
   close.onclick=()=>overlay.remove();overlay.appendChild(close);
   const heading=document.createElement('strong');heading.style.color='white';heading.textContent=kind==='symptom'?'Ảnh triệu chứng / sâu bệnh':'Ảnh phân bón / thuốc';overlay.appendChild(heading);
-  photos.forEach(src=>{const img=document.createElement('img');img.src=src;img.style.cssText='display:block;max-width:100%;max-height:70vh;object-fit:contain;border-radius:8px';overlay.appendChild(img)});
+  photos.forEach(src=>{const img=document.createElement('img');img.style.cssText='display:block;max-width:100%;max-height:70vh;object-fit:contain;border-radius:8px';overlay.appendChild(img);setPhotoImage(img,src)});
   overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});
   document.body.appendChild(overlay);
  });
@@ -609,7 +657,7 @@ function initMapPanZoom(){
 }
 
 
-load();render();initMapPanZoom();refreshStageIllustrations();['leafStage','flowerStage','fruitStage'].forEach(id=>$(id).addEventListener('change',refreshStageIllustrations));
+load();normalizePhotoRefs().then(()=>{render();initMapPanZoom();refreshStageIllustrations();['leafStage','flowerStage','fruitStage'].forEach(id=>$(id).addEventListener('change',refreshStageIllustrations));}).catch(err=>{console.error(err);alert('Không khởi tạo được kho ảnh trên iPhone. Vui lòng kiểm tra Safari và tải lại trang.');render();initMapPanZoom();refreshStageIllustrations();['leafStage','flowerStage','fruitStage'].forEach(id=>$(id).addEventListener('change',refreshStageIllustrations));});
 </script>
 </body>
 </html>

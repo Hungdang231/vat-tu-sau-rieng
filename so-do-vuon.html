@@ -97,8 +97,7 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
 .phase-illustration{min-width:0;overflow:hidden}.real-stage-photo{display:block;width:100%;height:120px;object-fit:cover;border-radius:7px;background:#edf3ea}
 .photo-source{font-size:10px;line-height:1.25;color:#287044;text-decoration:underline;overflow-wrap:anywhere}
 @media(max-width:650px){.real-stage-photo{height:95px}}
-.copy-modal{position:fixed;inset:0;z-index:9999;background:#10241999;display:flex;align-items:center;justify-content:center;padding:16px}.copy-modal.hidden{display:none}.copy-dialog{width:min(620px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:15px;padding:18px;box-shadow:0 20px 60px #0003}.copy-dialog h2{margin:0 0 6px}.copy-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.copy-tools input{flex:1;min-width:140px}.copy-tree-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}.copy-tree-option{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:13px;cursor:pointer}.copy-tree-option input{width:auto;margin:0}.copy-check{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0;font-size:15px;color:var(--ink)}.copy-check input{width:20px;height:20px;flex:0 0 20px}.copy-map-bar{position:sticky;bottom:8px;z-index:30;background:#fff;border:1px solid #b9d4b9;border-radius:12px;padding:10px;margin-top:10px;box-shadow:0 4px 18px #20312622}.copy-map-bar .actions{margin-top:8px}.tree.copy-target{outline:3px solid #277449;outline-offset:2px}
-/* Safari iPhone/iPad: chỉ hiển thị menu thông tin khi đã chọn cây */
+.copy-modal{position:fixed;inset:0;z-index:9999;background:#10241999;display:flex;align-items:center;justify-content:center;padding:16px}.copy-modal.hidden{display:none}.copy-dialog{width:min(620px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:15px;padding:18px;box-shadow:0 20px 60px #0003}.copy-dialog h2{margin:0 0 6px}.copy-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.copy-tools input{flex:1;min-width:140px}.copy-tree-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}.copy-tree-option{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:13px;cursor:pointer}.copy-tree-option input{width:auto;margin:0}.copy-check{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0;font-size:15px;color:var(--ink)}.copy-check input{width:20px;height:20px;flex:0 0 20px}.copy-map-bar{position:sticky;bottom:8px;z-index:30;background:#fff;border:1px solid #b9d4b9;border-radius:12px;padding:10px;margin-top:10px;box-shadow:0 4px 18px #20312622}.copy-map-bar .actions{margin-top:8px}.tree.copy-target{outline:3px solid #277449;outline-offset:2px}/* Safari iPhone/iPad: chỉ hiển thị menu thông tin khi đã chọn cây */
 @media(max-width:850px){
   main > #detailPanel{display:none!important}
   body.detail-open main > #detailPanel{display:block!important}
@@ -197,8 +196,7 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
     <div class="actions"><button class="primary" id="save">Lưu thông tin cây</button><button id="duplicate">Sao chép ghi chú sang cây khác…</button><button id="history">Xem lịch sử</button></div>
     <div id="historyBox" class="hidden"></div>  </div>
   <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">    <h2>Việc cần kiểm tra</h2><div id="todoList" class="small">Chưa có việc cần kiểm tra.</div>
-  </div></aside>
-</main>
+  </div></aside></main>
 
 <div id="copyModal" class="copy-modal hidden" role="dialog" aria-modal="true" aria-labelledby="copyTitle">
  <div class="copy-dialog"><h2 id="copyTitle">Chọn thông tin cần sao chép</h2>
@@ -297,8 +295,7 @@ async function cloudSave(){
 }
 async function cloudLoad(){ if(!supabaseClient||!cloudUser)return;
  cloudBusy=true;cloudMessage('Đang tải dữ liệu từ đám mây…'); try{
-  const {data:row,error}=await supabaseClient.from('orchard_data').select('payload,updated_at').eq('user_id',cloudUser.id).maybeSingle();
-  if(error)throw error;
+  const {data:row,error}=await supabaseClient.from('orchard_data').select('payload,updated_at').eq('user_id',cloudUser.id).maybeSingle();  if(error)throw error;
   if(row&&row.payload){
    if(confirm('Tải dữ liệu đám mây về và thay thế dữ liệu hiện có trên thiết bị này? Nên sao lưu JSON trước nếu có dữ liệu quan trọng.')){
     rows=row.payload.rows||8;cols=row.payload.cols||10;data=row.payload.data||{};historyData=row.payload.history||{};deletedTrees=row.payload.deletedTrees||[];treePositions=row.payload.treePositions||{};customTrees=row.payload.customTrees||[];
@@ -397,8 +394,7 @@ const stageArtwork={
 };
 function renderStageIllustration(type){ const select=$(type+'Stage'),box=$(type+'Illustration');if(!select||!box)return;
  const item=(stageArtwork[type]||{})[select.value]||null;
- if(!item){box.innerHTML='<div class="art-title">Chọn giai đoạn để xem ảnh</div>';return}
- box.innerHTML=`<img class="real-stage-photo" src="${item.url}" alt="${item.title}" loading="lazy" referrerpolicy="no-referrer"><div class="art-title">${item.title}</div><div class="art-desc">${item.desc}</div><a class="photo-source" href="${item.link}" target="_blank" rel="noopener noreferrer">Nguồn: ${item.source}</a>`;
+ if(!item){box.innerHTML='<div class="art-title">Chọn giai đoạn để xem ảnh</div>';return} box.innerHTML=`<img class="real-stage-photo" src="${item.url}" alt="${item.title}" loading="lazy" referrerpolicy="no-referrer"><div class="art-title">${item.title}</div><div class="art-desc">${item.desc}</div><a class="photo-source" href="${item.link}" target="_blank" rel="noopener noreferrer">Nguồn: ${item.source}</a>`;
  const img=box.querySelector('img');img.onerror=()=>{img.alt='Không tải được ảnh từ nguồn ngoài';img.style.display='none';const err=document.createElement('div');err.className='art-desc';err.textContent='Không tải được ảnh. Mở liên kết nguồn để xem ảnh.';box.insertBefore(err,box.firstChild)};
 }
 function refreshStageIllustrations(){['leaf','flower','fruit'].forEach(type=>renderStageIllustration(type))}
@@ -497,8 +493,7 @@ $('copyContinue').onclick=startCopyMode;
 $('copyCancel').onclick=closeCopyModal;$('copyMapCancel').onclick=cancelCopyMode;
 $('copyMapApply').onclick=()=>{if(!copySelection.size){alert('Hãy chọn ít nhất một cây trên sơ đồ.');return}const src=treeData(copySourceId||selected);const targets=[...copySelection];targets.forEach(key=>{const d={...treeData(key)};if(copyFields.symptoms){d.symptoms=src.symptoms||'';d.symptomPhotos=(src.symptomPhotos||[]).slice()}if(copyFields.treatments){d.treatment=src.treatment||'';d.treatmentPhotos=(src.treatmentPhotos||[]).slice()}data[key]=d});persist();render();if(cloudUser)cloudSave();const names=targets.map(key=>treeData(key).id||key).join(', ');cancelCopyMode();alert('Đã sao chép thông tin và hình ảnh sang '+names)};
 $('copyModal').addEventListener('click',e=>{if(e.target===$('copyModal'))closeCopyModal()});
-$('export').onclick=()=>{const all=treeIds().map(id=>treeData(id));const headers=['id','date','status','age','stage','severity','symptoms','treatment','next','followup','yield','notes'];const csv=[headers.join(','),...all.map(o=>headers.map(k=>'"'+String(o[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),'so-do-sau-rieng.csv')};
-$('backup').onclick=()=>download(new Blob([JSON.stringify({rows,cols,data,history:historyData,deletedTrees,treePositions,customTrees},null,2)],{type:'application/json'}),'sao-luu-vuon-sau-rieng.json');
+$('export').onclick=()=>{const all=treeIds().map(id=>treeData(id));const headers=['id','date','status','age','stage','severity','symptoms','treatment','next','followup','yield','notes'];const csv=[headers.join(','),...all.map(o=>headers.map(k=>'"'+String(o[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),'so-do-sau-rieng.csv')};$('backup').onclick=()=>download(new Blob([JSON.stringify({rows,cols,data,history:historyData,deletedTrees,treePositions,customTrees},null,2)],{type:'application/json'}),'sao-luu-vuon-sau-rieng.json');
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
 $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x.data||!x.rows||!x.cols)throw Error();rows=x.rows;cols=x.cols;data=x.data;historyData=x.history||{};deletedTrees=x.deletedTrees||[];treePositions=x.treePositions||{};customTrees=x.customTrees||[];persist();selected=null;document.body.classList.remove('detail-open');$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render();alert('Khôi phục dữ liệu thành công.')}catch(err){alert('Tệp JSON không đúng định dạng sao lưu của phần mềm.')}e.target.value=''};
 $('reset').onclick=()=>{if(confirm('Xóa toàn bộ dữ liệu đã lưu trên trình duyệt này? Hãy sao lưu trước nếu cần.')){localStorage.removeItem(KEY);rows=8;cols=10;data={};historyData={};deletedTrees=[];treePositions={};customTrees=[];selected=null;$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render()}};
@@ -597,8 +592,7 @@ function initMapPanZoom(){
  const center=()=>{const r=viewport.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}};
  $('zoomIn').onclick=()=>{const p=center();zoomAt(scale+0.1,p.x,p.y)};
  $('zoomOut').onclick=()=>{const p=center();zoomAt(scale-0.1,p.x,p.y)};
- $('zoomReset').onclick=()=>{scale=1;tx=0;ty=0;apply()};
- const moveBtn=$('moveModeBtn');
+ $('zoomReset').onclick=()=>{scale=1;tx=0;ty=0;apply()}; const moveBtn=$('moveModeBtn');
  const setMoveMode=on=>{moveMode=!!on;moveBtn.textContent=moveMode?'Xong':'Di chuyển';moveBtn.classList.toggle('primary',moveMode);$('moveModeHint').textContent=moveMode?'Đang bật di chuyển cây: kéo cây bằng 1 ngón · Dùng 2 ngón để thu phóng · Nhấn “Xong” để khóa vị trí cây':'Kéo nền để di chuyển sơ đồ · Bật “Di chuyển” để kéo cây đến vị trí khác · Dùng 2 ngón để thu phóng';viewport.classList.toggle('move-mode',moveMode)};
  moveBtn.onclick=()=>setMoveMode(!moveMode);
  // Safari touch: one finger on background pans; one finger on a tree moves it only in move mode; two fingers always zoom.
@@ -630,7 +624,8 @@ function initMapPanZoom(){
  const finishTouch=e=>{if(e.touches.length<2)pinchStart=0;if(e.touches.length!==0||!gesture)return;const g=gesture;gesture=null;if(g.mode==='tree'&&g.moved){persist();render();if(cloudUser)cloudSave()}else if(g.mode==='pan'&&!g.moved&&g.tapTreeId){if(deleteMode){if(deleteSelection.has(g.tapTreeId))deleteSelection.delete(g.tapTreeId);else deleteSelection.add(g.tapTreeId);lastTapId=null;lastTapTime=0;render()}else if(copyMode){if(g.tapTreeId===(copySourceId||selected))return;if(copySelection.has(g.tapTreeId))copySelection.delete(g.tapTreeId);else copySelection.add(g.tapTreeId);lastTapId=null;lastTapTime=0;render();updateCopyApplyButton()}else{const now=Date.now();if(lastTapId===g.tapTreeId&&now-lastTapTime<450){lastTapId=null;lastTapTime=0;selectTree(g.tapTreeId)}else{lastTapId=g.tapTreeId;lastTapTime=now}}}else if(g.mode==='pan'&&g.moved){lastTapId=null;lastTapTime=0}};
  viewport.addEventListener('touchend',finishTouch,{passive:false});
  viewport.addEventListener('touchcancel',()=>{gesture=null;pinchStart=0},{passive:false});
- viewport.addEventListener('click',e=>{const tree=e.target.closest('.tree');if(tree&&copyMode){e.preventDefault();e.stopPropagation();const id=tree.dataset.treeId;if(id===(copySourceId||selected))return;if(copySelection.has(id))copySelection.delete(id);else copySelection.add(id);render();updateCopyApplyButton();return}if(tree&&moveMode){e.preventDefault();e.stopPropagation()}},true);
+ viewport.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;const tree=e.target.closest('.tree');if(tree&&copyMode){e.preventDefault();e.stopPropagation();const id=tree.dataset.treeId;if(id===(copySourceId||selected))return;if(copySelection.has(id))copySelection.delete(id);else copySelection.add(id);render();updateCopyApplyButton()}},true);
+ viewport.addEventListener('click',e=>{if(e.target.closest('.tree')&&moveMode){e.preventDefault();e.stopPropagation()}},true);
  apply();
 }
 

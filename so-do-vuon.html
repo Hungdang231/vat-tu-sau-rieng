@@ -97,7 +97,6 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
 .phase-illustration{min-width:0;overflow:hidden}.real-stage-photo{display:block;width:100%;height:120px;object-fit:cover;border-radius:7px;background:#edf3ea}
 .photo-source{font-size:10px;line-height:1.25;color:#287044;text-decoration:underline;overflow-wrap:anywhere}
 @media(max-width:650px){.real-stage-photo{height:95px}}
-
 .copy-modal{position:fixed;inset:0;z-index:9999;background:#10241999;display:flex;align-items:center;justify-content:center;padding:16px}.copy-modal.hidden{display:none}.copy-dialog{width:min(620px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:15px;padding:18px;box-shadow:0 20px 60px #0003}.copy-dialog h2{margin:0 0 6px}.copy-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.copy-tools input{flex:1;min-width:140px}.copy-tree-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}.copy-tree-option{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:13px;cursor:pointer}.copy-tree-option input{width:auto;margin:0}
 
 
@@ -197,8 +196,7 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
     <div class="photo-box"><input id="treatmentPhotosInput" type="file" accept="image/*" multiple>
     <p class="small">Tải ảnh bao bì, nhãn sản phẩm hoặc thuốc đã sử dụng (tối đa 5 MB/ảnh).</p><div id="treatmentPhotoGallery" class="photo-gallery"></div></div>    <label>Ghi chú khác</label><textarea id="notes" rows="3" placeholder="Ghi thêm thông tin quan sát…"></textarea>
     <div class="actions"><button class="primary" id="save">Lưu thông tin cây</button><button id="duplicate">Sao chép ghi chú sang cây khác…</button><button id="history">Xem lịch sử</button></div>
-    <div id="historyBox" class="hidden"></div>
-  </div>
+    <div id="historyBox" class="hidden"></div>  </div>
   <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
     <h2>Việc cần kiểm tra</h2><div id="todoList" class="small">Chưa có việc cần kiểm tra.</div>
   </div>
@@ -275,7 +273,7 @@ async function setPhotoImage(img,ref){
  try{img.src=await photoGet(ref)}catch(e){img.alt='Không tải được ảnh đã lưu trên iPhone'}
 }
 function showTreeAvatar(ref){const img=$('treeAvatarImage'),btn=$('treeAvatarButton');treeAvatarRef=ref||'';if(ref){btn.classList.add('has-image');setPhotoImage(img,ref)}else{btn.classList.remove('has-image');img.removeAttribute('src')}}
-$('treeAvatarButton').onclick=()=>$('treeAvatarInput').click();$('changeTreeAvatar').onclick=()=>$('treeAvatarInput').click();$('treeAvatarInput').addEventListener('change',async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Chọn tệp hình ảnh.');e.target.value='';return}if(file.size>5*1024*1024){alert('Ảnh lớn hơn 5 MB.');e.target.value='';return}try{const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});treeAvatarRef=await photoPut(src);showTreeAvatar(treeAvatarRef);if(selected){const d=treeData(selected);d.treeAvatar=treeAvatarRef;data[selected]=d;persist();if(cloudUser)cloudSave()}}catch(err){alert('Không lưu được ảnh đại diện.')}e.target.value='';});
+$('treeAvatarButton').onclick=async()=>{if(!treeAvatarRef)return;let viewer=document.getElementById('treeAvatarViewer');if(!viewer){viewer=document.createElement('div');viewer.id='treeAvatarViewer';viewer.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:18px';viewer.innerHTML='<button type="button" aria-label="Đóng ảnh" style="position:absolute;top:18px;right:18px;background:#fff;color:#203126;border:0;border-radius:50%;width:42px;height:42px;font-size:24px;z-index:2">×</button><img alt="Ảnh toàn bộ cây" style="display:block;max-width:100%;max-height:88vh;object-fit:contain;border-radius:8px">';viewer.querySelector('button').onclick=()=>viewer.style.display='none';viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.style.display='none'});document.body.appendChild(viewer)}const full=viewer.querySelector('img');try{full.src=await photoGet(treeAvatarRef);viewer.style.display='flex'}catch(err){alert('Không mở được ảnh đại diện đã lưu.')}};$('changeTreeAvatar').onclick=()=>$('treeAvatarInput').click();$('treeAvatarInput').addEventListener('change',async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Chọn tệp hình ảnh.');e.target.value='';return}if(file.size>5*1024*1024){alert('Ảnh lớn hơn 5 MB.');e.target.value='';return}try{const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});treeAvatarRef=await photoPut(src);showTreeAvatar(treeAvatarRef);if(selected){const d=treeData(selected);d.treeAvatar=treeAvatarRef;data[selected]=d;persist();if(cloudUser)cloudSave()}}catch(err){alert('Không lưu được ảnh đại diện.')}e.target.value='';});
 function makeId(r,c){return String.fromCharCode(65+r)+'-'+String(c+1).padStart(2,'0')}
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x){rows=x.rows||8;cols=x.cols||10;data=x.data||{};historyData=x.history||{};deletedTrees=x.deletedTrees||[];treePositions=x.treePositions||{};customTrees=x.customTrees||[]}}catch(e){}}
 let supabaseClient=null, cloudUser=null, cloudBusy=false;
@@ -297,8 +295,7 @@ async function cloudSave(){
   const payload=localPayload();
   const {error}=await supabaseClient.from('orchard_data').upsert({user_id:cloudUser.id,payload:payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
   if(error)throw error;  cloudMessage('Đã đồng bộ thành công lúc '+new Date().toLocaleString('vi-VN')+'. Mở tài khoản này trên thiết bị khác và nhấn “Đăng nhập và tải dữ liệu”.');
- }catch(e){cloudMessage('Đồng bộ thất bại: '+(e.message||e));}
- finally{cloudBusy=false}
+ }catch(e){cloudMessage('Đồng bộ thất bại: '+(e.message||e));} finally{cloudBusy=false}
 }
 async function cloudLoad(){
  if(!supabaseClient||!cloudUser)return;
@@ -397,8 +394,7 @@ const stageArtwork={
  }, fruit:{
   'Chưa có trái':{url:'https://asset.kompas.com/crops/dUQp_9HqHvNQyhftUdlc0zrUk1E%3D/0x0%3A1000x667/1200x800/data/photo/2020/02/24/5e538c6e75836.jpg',title:'Sầu riêng trên cây',desc:'Ảnh tham khảo quả trên cây trước thu hoạch',source:'Kompas Travel',link:'https://travel.kompas.com/read/2020/02/24/160100527/mengapa-durian-jatuh-dari-pohon-lebih-lezat-?page=all'},
   'Trái mới đậu':{url:'https://agrinovietnam.com/upload/elfinder/Nguy%C3%AAn%20nh%C3%A2n%20s%E1%BA%A7u%20ri%C3%AAng%20r%E1%BB%A5ng%20tr%C3%A1i%20non.jpg',title:'Trái non mới đậu',desc:'Quả nhỏ, gai xanh sau khi đậu trái',source:'Agrino Việt Nam',link:'https://agrinovietnam.com/dau-trai-100-voi-bo-3-chong-soc-dau-trai-to-cuong'},
-  'Trái non phát triển':{url:'https://file.hstatic.net/1000135505/file/nuoi-trai-sau-rieng-tap-doan-vinasa-com-1_bbbc?'.replace('_bbbc?','_bbc?'),title:'Trái đang phát triển',desc:'Quả non lớn dần trên cành',source:'VLife',link:'https://vlife.com.vn/blogs/news/dinh-duong-sau-rieng-giai-doan-nuoi-trai'},
-  'Trái lớn nhanh':{url:'https://file.hstatic.net/1000135505/file/nuoi-trai-sau-rieng-tap-doan-vinasa-com-1_bbbc?'.replace('_bbbc?','_bbc?'),title:'Trái lớn nhanh',desc:'Quả phát triển kích thước và gai rõ hơn',source:'VLife',link:'https://vlife.com.vn/blogs/news/dinh-duong-sau-rieng-giai-doan-nuoi-trai'},
+  'Trái non phát triển':{url:'https://file.hstatic.net/1000135505/file/nuoi-trai-sau-rieng-tap-doan-vinasa-com-1_bbbc?'.replace('_bbbc?','_bbc?'),title:'Trái đang phát triển',desc:'Quả non lớn dần trên cành',source:'VLife',link:'https://vlife.com.vn/blogs/news/dinh-duong-sau-rieng-giai-doan-nuoi-trai'},  'Trái lớn nhanh':{url:'https://file.hstatic.net/1000135505/file/nuoi-trai-sau-rieng-tap-doan-vinasa-com-1_bbbc?'.replace('_bbbc?','_bbc?'),title:'Trái lớn nhanh',desc:'Quả phát triển kích thước và gai rõ hơn',source:'VLife',link:'https://vlife.com.vn/blogs/news/dinh-duong-sau-rieng-giai-doan-nuoi-trai'},
   'Trái vào giai đoạn hoàn thiện':{url:'https://www.hugaplant.com/cdn/shop/files/MAIN_5.png?v=1688629242&width=1080',title:'Trái gần đạt kích thước',desc:'Quả lớn trên cây trước khi thu hoạch',source:'Hug A Plant',link:'https://www.hugaplant.com/products/durian-durio-fruit-live-plant-home-garden'},
   'Gần thu hoạch':{url:'https://asset.kompas.com/crops/dUQp_9HqHvNQyhftUdlc0zrUk1E%3D/0x0%3A1000x667/1200x800/data/photo/2020/02/24/5e538c6e75836.jpg',title:'Quả gần thu hoạch',desc:'Quả lớn treo trên cành',source:'Kompas Travel',link:'https://travel.kompas.com/read/2020/02/24/160100527/mengapa-durian-jatuh-dari-pohon-lebih-lezat-?page=all'},
   'Đã thu hoạch':{url:'https://www.hugaplant.com/cdn/shop/files/MAIN_5.png?v=1688629242&width=1080',title:'Quả sầu riêng trưởng thành',desc:'Ảnh tham khảo quả trưởng thành',source:'Hug A Plant',link:'https://www.hugaplant.com/products/durian-durio-fruit-live-plant-home-garden'}
@@ -497,8 +493,7 @@ $('history').onclick=()=>{
   const cols=['savedAt','id','date','status','age','stage','leafStage','leafStart','flowerStage','flowerStart','fruitStage','fruitStart','symptoms','treatment','next','followup','yield','notes'];
   const csv=[cols.join(','),...h.map(o=>cols.map(k=>'"'+String(o[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');
   download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),'lich-su-'+selected+'.csv');
- };
-};
+ };};
 function renderCopyTreeChoices(){const list=$('copyTreeList'),q=$('copySearch').value.trim().toLowerCase();list.innerHTML='';treeIds().forEach(key=>{if(key===selected)return;const label=treeData(key).id||key;if(!label.toLowerCase().includes(q))return;const row=document.createElement('label');row.className='copy-tree-option';const cb=document.createElement('input');cb.type='checkbox';cb.value=key;cb.checked=false;const span=document.createElement('span');span.textContent=label;row.append(cb,span);list.appendChild(row)});if(!list.children.length)list.innerHTML='<span class="small">Không có cây phù hợp.</span>'}
 function closeCopyModal(){$('copyModal').classList.add('hidden')}
 $('duplicate').onclick=()=>{if(!selected)return;$('copySearch').value='';renderCopyTreeChoices();$('copyModal').classList.remove('hidden')};
@@ -597,8 +592,7 @@ $('deleteTree').onclick=()=>{
  deleteMode=false;deleteSelection.clear();btn.textContent='Xóa cây';
  selected=null;document.body.classList.remove('detail-open');$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');
  $('moveModeHint').textContent='Kéo nền để di chuyển sơ đồ · Bật “Di chuyển” để kéo cây đến vị trí khác · Dùng 2 ngón để thu phóng';
- persist();render();if(cloudUser)cloudSave();
-};
+ persist();render();if(cloudUser)cloudSave();};
 $('backToGarden').onclick=()=>{document.body.classList.remove('detail-open');};
 function initMapPanZoom(){
  const viewport=$('mapViewport'),map=$('map');

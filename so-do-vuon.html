@@ -97,7 +97,7 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
 .phase-illustration{min-width:0;overflow:hidden}.real-stage-photo{display:block;width:100%;height:120px;object-fit:cover;border-radius:7px;background:#edf3ea}
 .photo-source{font-size:10px;line-height:1.25;color:#287044;text-decoration:underline;overflow-wrap:anywhere}
 @media(max-width:650px){.real-stage-photo{height:95px}}
-.copy-modal{position:fixed;inset:0;z-index:9999;background:#10241999;display:flex;align-items:center;justify-content:center;padding:16px}.copy-modal.hidden{display:none}.copy-dialog{width:min(620px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:15px;padding:18px;box-shadow:0 20px 60px #0003}.copy-dialog h2{margin:0 0 6px}.copy-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.copy-tools input{flex:1;min-width:140px}.copy-tree-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}.copy-tree-option{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:13px;cursor:pointer}.copy-tree-option input{width:auto;margin:0}.copy-check{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0;font-size:15px;color:var(--ink)}.copy-check input{width:20px;height:20px;flex:0 0 20px}.copy-map-bar{position:sticky;bottom:8px;z-index:30;background:#fff;border:1px solid #b9d4b9;border-radius:12px;padding:10px;margin-top:10px;box-shadow:0 4px 18px #20312622}.copy-map-bar .actions{margin-top:8px}.tree.copy-target{outline:3px solid #277449;outline-offset:2px}/* Safari iPhone/iPad: chỉ hiển thị menu thông tin khi đã chọn cây */@media(max-width:850px){
+.copy-modal{position:static;z-index:auto;background:transparent;display:block;padding:0;margin-top:12px}.copy-modal.hidden{display:none}.copy-dialog{width:100%;max-height:none;overflow:visible;background:#f8fbf6;border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:none}.copy-dialog h2{margin:0 0 6px}.copy-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.copy-tools input{flex:1;min-width:140px}.copy-tree-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}.copy-tree-option{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:13px;cursor:pointer}.copy-tree-option input{width:auto;margin:0}.copy-check{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0;font-size:15px;color:var(--ink)}.copy-check input{width:20px;height:20px;flex:0 0 20px}.copy-map-bar{position:sticky;bottom:8px;z-index:30;background:#fff;border:1px solid #b9d4b9;border-radius:12px;padding:10px;margin-top:10px;box-shadow:0 4px 18px #20312622}.copy-map-bar .actions{margin-top:8px}.tree.copy-target{outline:3px solid #277449;outline-offset:2px}/* Safari iPhone/iPad: chỉ hiển thị menu thông tin khi đã chọn cây */@media(max-width:850px){
   main > #detailPanel{display:none!important}
   body.detail-open main > #detailPanel{display:block!important}
 }
@@ -193,18 +193,18 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
     <div class="photo-box"><input id="treatmentPhotosInput" type="file" accept="image/*" multiple>
     <p class="small">Tải ảnh bao bì, nhãn sản phẩm hoặc thuốc đã sử dụng (tối đa 5 MB/ảnh).</p><div id="treatmentPhotoGallery" class="photo-gallery"></div></div>    <label>Ghi chú khác</label><textarea id="notes" rows="3" placeholder="Ghi thêm thông tin quan sát…"></textarea>
     <div class="actions"><button class="primary" id="save">Lưu thông tin cây</button><button id="duplicate">Sao chép ghi chú sang cây khác…</button><button id="history">Xem lịch sử</button></div>
+    <div id="copyModal" class="copy-modal hidden" role="dialog" aria-modal="true" aria-labelledby="copyTitle">
+     <div class="copy-dialog"><h2 id="copyTitle">Chọn thông tin cần sao chép</h2>
+      <p class="small">Chọn nội dung muốn sao chép sang các cây khác. Ảnh đính kèm của từng mục sẽ được sao chép cùng nội dung.</p>
+      <label class="copy-check"><input type="checkbox" id="copySymptoms" checked> Triệu chứng / sâu bệnh (kèm hình ảnh)</label>
+      <label class="copy-check"><input type="checkbox" id="copyTreatments" checked> Phân bón / thuốc đã dùng (kèm hình ảnh)</label>
+      <div class="actions"><button type="button" id="copyCancel">Hủy</button><button type="button" class="primary" id="copyContinue">Tiếp tục</button></div>
+     </div>
+    </div>
+    
     <div id="historyBox" class="hidden"></div>  </div>
   <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">    <h2>Việc cần kiểm tra</h2><div id="todoList" class="small">Chưa có việc cần kiểm tra.</div>
   </div></aside></main>
-<div id="copyModal" class="copy-modal hidden" role="dialog" aria-modal="true" aria-labelledby="copyTitle">
- <div class="copy-dialog"><h2 id="copyTitle">Chọn thông tin cần sao chép</h2>
-  <p class="small">Chọn nội dung muốn sao chép sang các cây khác. Ảnh đính kèm của từng mục sẽ được sao chép cùng nội dung.</p>
-  <label class="copy-check"><input type="checkbox" id="copySymptoms" checked> Triệu chứng / sâu bệnh (kèm hình ảnh)</label>
-  <label class="copy-check"><input type="checkbox" id="copyTreatments" checked> Phân bón / thuốc đã dùng (kèm hình ảnh)</label>
-  <div class="actions"><button type="button" id="copyCancel">Hủy</button><button type="button" class="primary" id="copyContinue">Tiếp tục</button></div>
- </div>
-</div>
-
 
 <footer>Mẹo: dùng mã hàng-cột như A-01, A-02… Sơ đồ này là công cụ ghi chép; tình trạng bệnh cần được xác nhận tại vườn trước khi quyết định xử lý.</footer>
 <script>

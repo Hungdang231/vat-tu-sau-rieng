@@ -97,8 +97,7 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
 .phase-illustration{min-width:0;overflow:hidden}.real-stage-photo{display:block;width:100%;height:120px;object-fit:cover;border-radius:7px;background:#edf3ea}
 .photo-source{font-size:10px;line-height:1.25;color:#287044;text-decoration:underline;overflow-wrap:anywhere}
 @media(max-width:650px){.real-stage-photo{height:95px}}
-.copy-modal{position:fixed;inset:0;z-index:9999;background:#10241999;display:flex;align-items:center;justify-content:center;padding:16px}.copy-modal.hidden{display:none}.copy-dialog{width:min(620px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:15px;padding:18px;box-shadow:0 20px 60px #0003}.copy-dialog h2{margin:0 0 6px}.copy-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.copy-tools input{flex:1;min-width:140px}.copy-tree-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}.copy-tree-option{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:13px;cursor:pointer}.copy-tree-option input{width:auto;margin:0}.copy-check{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0;font-size:15px;color:var(--ink)}.copy-check input{width:20px;height:20px;flex:0 0 20px}.copy-map-bar{position:sticky;bottom:8px;z-index:30;background:#fff;border:1px solid #b9d4b9;border-radius:12px;padding:10px;margin-top:10px;box-shadow:0 4px 18px #20312622}.copy-map-bar .actions{margin-top:8px}.tree.copy-target{outline:3px solid #277449;outline-offset:2px}/* Safari iPhone/iPad: chỉ hiển thị menu thông tin khi đã chọn cây */
-@media(max-width:850px){
+.copy-modal{position:fixed;inset:0;z-index:9999;background:#10241999;display:flex;align-items:center;justify-content:center;padding:16px}.copy-modal.hidden{display:none}.copy-dialog{width:min(620px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:15px;padding:18px;box-shadow:0 20px 60px #0003}.copy-dialog h2{margin:0 0 6px}.copy-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.copy-tools input{flex:1;min-width:140px}.copy-tree-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}.copy-tree-option{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:13px;cursor:pointer}.copy-tree-option input{width:auto;margin:0}.copy-check{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0;font-size:15px;color:var(--ink)}.copy-check input{width:20px;height:20px;flex:0 0 20px}.copy-map-bar{position:sticky;bottom:8px;z-index:30;background:#fff;border:1px solid #b9d4b9;border-radius:12px;padding:10px;margin-top:10px;box-shadow:0 4px 18px #20312622}.copy-map-bar .actions{margin-top:8px}.tree.copy-target{outline:3px solid #277449;outline-offset:2px}/* Safari iPhone/iPad: chỉ hiển thị menu thông tin khi đã chọn cây */@media(max-width:850px){
   main > #detailPanel{display:none!important}
   body.detail-open main > #detailPanel{display:block!important}
 }
@@ -197,7 +196,6 @@ footer{max-width:1450px;margin:0 auto;padding:0 18px 22px;color:var(--muted);fon
     <div id="historyBox" class="hidden"></div>  </div>
   <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">    <h2>Việc cần kiểm tra</h2><div id="todoList" class="small">Chưa có việc cần kiểm tra.</div>
   </div></aside></main>
-
 <div id="copyModal" class="copy-modal hidden" role="dialog" aria-modal="true" aria-labelledby="copyTitle">
  <div class="copy-dialog"><h2 id="copyTitle">Chọn thông tin cần sao chép</h2>
   <p class="small">Chọn nội dung muốn sao chép sang các cây khác. Ảnh đính kèm của từng mục sẽ được sao chép cùng nội dung.</p>
@@ -216,7 +214,7 @@ const statusEmoji={healthy:'🌿',watch:'👀',sick:'🩹',dead:'⚫',harvest:'�
 const organLabel={good:'Tốt',watch:'Theo dõi',sick:'Sâu bệnh'};
 function overallStatus(d){const s=[d.leafStatus,d.stemStatus,d.rootStatus,d.flowerStatus,d.fruitStatus];return s.includes('sick')?'sick':s.includes('watch')?'watch':'healthy'}
 function hasFruit(d){return Number(d.fruitCount||0)>0}
-let rows=8, cols=10, selected=null, data={}, historyData={}, pendingPhotos=[], pendingTreePhotos=[], pendingSymptomPhotos=[], pendingTreatmentPhotos=[], deletedTrees=[], treePositions={}, customTrees=[], deleteMode=false, deleteSelection=new Set(), copyMode=false, copySourceId=null, copySelection=new Set(), copyFields={symptoms:true,treatments:true};
+let rows=8, cols=10, selected=null, data={}, historyData={}, pendingPhotos=[], pendingTreePhotos=[], pendingSymptomPhotos=[], pendingTreatmentPhotos=[], deletedTrees=[], treePositions={}, customTrees=[], deleteMode=false, deleteSelection=new Set(), copyMode=false, copySourceId=null, copySourceData=null, copySelection=new Set(), copyFields={symptoms:true,treatments:true};
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
 // Ảnh được lưu riêng trong IndexedDB; dữ liệu cây/lịch sử chỉ giữ mã tham chiếu.
@@ -297,8 +295,7 @@ async function cloudLoad(){ if(!supabaseClient||!cloudUser)return;
  cloudBusy=true;cloudMessage('Đang tải dữ liệu từ đám mây…'); try{
   const {data:row,error}=await supabaseClient.from('orchard_data').select('payload,updated_at').eq('user_id',cloudUser.id).maybeSingle();  if(error)throw error;
   if(row&&row.payload){
-   if(confirm('Tải dữ liệu đám mây về và thay thế dữ liệu hiện có trên thiết bị này? Nên sao lưu JSON trước nếu có dữ liệu quan trọng.')){
-    rows=row.payload.rows||8;cols=row.payload.cols||10;data=row.payload.data||{};historyData=row.payload.history||{};deletedTrees=row.payload.deletedTrees||[];treePositions=row.payload.treePositions||{};customTrees=row.payload.customTrees||[];
+   if(confirm('Tải dữ liệu đám mây về và thay thế dữ liệu hiện có trên thiết bị này? Nên sao lưu JSON trước nếu có dữ liệu quan trọng.')){    rows=row.payload.rows||8;cols=row.payload.cols||10;data=row.payload.data||{};historyData=row.payload.history||{};deletedTrees=row.payload.deletedTrees||[];treePositions=row.payload.treePositions||{};customTrees=row.payload.customTrees||[];
     persist();selected=null;document.body.classList.remove('detail-open');$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render();
    }
    cloudMessage('Đã đọc dữ liệu đám mây'+(row.updated_at?' cập nhật '+new Date(row.updated_at).toLocaleString('vi-VN'):'')+'.');
@@ -398,7 +395,6 @@ function renderStageIllustration(type){ const select=$(type+'Stage'),box=$(type+
  const img=box.querySelector('img');img.onerror=()=>{img.alt='Không tải được ảnh từ nguồn ngoài';img.style.display='none';const err=document.createElement('div');err.className='art-desc';err.textContent='Không tải được ảnh. Mở liên kết nguồn để xem ảnh.';box.insertBefore(err,box.firstChild)};
 }
 function refreshStageIllustrations(){['leaf','flower','fruit'].forEach(type=>renderStageIllustration(type))}
-
 function elapsedDays(dateText){if(!dateText)return null;const start=new Date(dateText+'T00:00:00');if(Number.isNaN(start.getTime()))return null;const now=new Date();now.setHours(0,0,0,0);return Math.max(0,Math.floor((now-start)/86400000)+1)}
 function updatePhaseDays(){[['leafStart','leafDays'],['flowerStart','flowerDays'],['fruitStart','fruitDays']].forEach(([input,out])=>{const n=elapsedDays($(input).value);$(out).textContent='Số ngày ở giai đoạn này: '+(n===null?'chưa nhập ngày':n+' ngày')})}
 function renderPhotoGroup(galleryId,photos,removeFn,emptyText){
@@ -485,19 +481,18 @@ $('history').onclick=()=>{
   download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),'lich-su-'+selected+'.csv');
  };};
 function closeCopyModal(){$('copyModal').classList.add('hidden')}
-function startCopyMode(){copySourceId=selected;copyFields={symptoms:$('copySymptoms').checked,treatments:$('copyTreatments').checked};if(!copyFields.symptoms&&!copyFields.treatments){alert('Hãy chọn ít nhất một loại thông tin cần sao chép.');return}copySelection.clear();copyMode=true;document.body.classList.remove('detail-open');closeCopyModal();$('copyMapBar').classList.remove('hidden');$('copyMapHint').textContent='Đang chọn cây nhận dữ liệu · Chạm vào từng cây trên sơ đồ';updateCopyApplyButton();render()}
+function startCopyMode(){copySourceId=selected;copySourceData=getForm();copyFields={symptoms:$('copySymptoms').checked,treatments:$('copyTreatments').checked};if(!copyFields.symptoms&&!copyFields.treatments){alert('Hãy chọn ít nhất một loại thông tin cần sao chép.');return}copySelection.clear();copyMode=true;document.body.classList.remove('detail-open');closeCopyModal();$('copyMapBar').classList.remove('hidden');$('copyMapHint').textContent='Đang chọn cây nhận dữ liệu · Chạm vào từng cây trên sơ đồ';updateCopyApplyButton();render()}
 function updateCopyApplyButton(){$('copyMapApply').textContent='Sao chép vào cây đã chọn ('+copySelection.size+')';$('copyMapApply').disabled=copySelection.size===0}
-function cancelCopyMode(){copyMode=false;copySelection.clear();$('copyMapBar').classList.add('hidden');render();if(copySourceId){const id=copySourceId;copySourceId=null;selectTree(id)}}
+function cancelCopyMode(){copyMode=false;copySelection.clear();$('copyMapBar').classList.add('hidden');render();if(copySourceId){const id=copySourceId;copySourceId=null;copySourceData=null;selectTree(id)}}
 $('duplicate').onclick=()=>{if(!selected)return;$('copySymptoms').checked=true;$('copyTreatments').checked=true;$('copyModal').classList.remove('hidden')};
 $('copyContinue').onclick=startCopyMode;
 $('copyCancel').onclick=closeCopyModal;$('copyMapCancel').onclick=cancelCopyMode;
-$('copyMapApply').onclick=()=>{if(!copySelection.size){alert('Hãy chọn ít nhất một cây trên sơ đồ.');return}const src=treeData(copySourceId||selected);const targets=[...copySelection];targets.forEach(key=>{const d={...treeData(key)};if(copyFields.symptoms){d.symptoms=src.symptoms||'';d.symptomPhotos=(src.symptomPhotos||[]).slice()}if(copyFields.treatments){d.treatment=src.treatment||'';d.treatmentPhotos=(src.treatmentPhotos||[]).slice()}data[key]=d});persist();render();if(cloudUser)cloudSave();const names=targets.map(key=>treeData(key).id||key).join(', ');cancelCopyMode();alert('Đã sao chép thông tin và hình ảnh sang '+names)};
+$('copyMapApply').onclick=()=>{if(!copySelection.size){alert('Hãy chọn ít nhất một cây trên sơ đồ.');return}const src=copySourceData||treeData(copySourceId||selected);const targets=[...copySelection];targets.forEach(key=>{const d={...treeData(key)};if(copyFields.symptoms){d.symptoms=src.symptoms||'';d.symptomPhotos=(src.symptomPhotos||[]).slice()}if(copyFields.treatments){d.treatment=src.treatment||'';d.treatmentPhotos=(src.treatmentPhotos||[]).slice()}data[key]=d});persist();render();if(cloudUser)cloudSave();const names=targets.map(key=>treeData(key).id||key).join(', ');cancelCopyMode();alert('Đã sao chép thông tin và hình ảnh sang '+names)};
 $('copyModal').addEventListener('click',e=>{if(e.target===$('copyModal'))closeCopyModal()});
 $('export').onclick=()=>{const all=treeIds().map(id=>treeData(id));const headers=['id','date','status','age','stage','severity','symptoms','treatment','next','followup','yield','notes'];const csv=[headers.join(','),...all.map(o=>headers.map(k=>'"'+String(o[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),'so-do-sau-rieng.csv')};$('backup').onclick=()=>download(new Blob([JSON.stringify({rows,cols,data,history:historyData,deletedTrees,treePositions,customTrees},null,2)],{type:'application/json'}),'sao-luu-vuon-sau-rieng.json');
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
 $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x.data||!x.rows||!x.cols)throw Error();rows=x.rows;cols=x.cols;data=x.data;historyData=x.history||{};deletedTrees=x.deletedTrees||[];treePositions=x.treePositions||{};customTrees=x.customTrees||[];persist();selected=null;document.body.classList.remove('detail-open');$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render();alert('Khôi phục dữ liệu thành công.')}catch(err){alert('Tệp JSON không đúng định dạng sao lưu của phần mềm.')}e.target.value=''};
 $('reset').onclick=()=>{if(confirm('Xóa toàn bộ dữ liệu đã lưu trên trình duyệt này? Hãy sao lưu trước nếu cần.')){localStorage.removeItem(KEY);rows=8;cols=10;data={};historyData={};deletedTrees=[];treePositions={};customTrees=[];selected=null;$('editor').classList.add('hidden');$('detailHint').classList.remove('hidden');render()}};
-
 function initVietnameseDatePickers(){
  const monthNames=['Tháng Một','Tháng Hai','Tháng Ba','Tháng Tư','Tháng Năm','Tháng Sáu','Tháng Bảy','Tháng Tám','Tháng Chín','Tháng Mười','Tháng Mười Một','Tháng Mười Hai'];
  const weekdays=['T2','T3','T4','T5','T6','T7','CN'];
@@ -597,8 +592,7 @@ function initMapPanZoom(){
  moveBtn.onclick=()=>setMoveMode(!moveMode);
  // Safari touch: one finger on background pans; one finger on a tree moves it only in move mode; two fingers always zoom.
  let gesture=null,pinchStart=0,pinchScale=1,pinchMid={x:0,y:0},lastTapId=null,lastTapTime=0;
- const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
- const point=t=>({x:t[0].clientX,y:t[0].clientY});
+ const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY); const point=t=>({x:t[0].clientX,y:t[0].clientY});
  const treeAt=e=>{const node=e.target;return node&&node.closest?node.closest('.tree'):null};
  viewport.style.touchAction='none';
  viewport.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});

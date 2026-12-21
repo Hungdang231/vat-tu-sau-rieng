@@ -27,7 +27,7 @@ function showDetail(x){
 }
 $("q").addEventListener("input",render);$("clear").onclick=()=>{$("q").value="";render();$("q").focus()};
 $("favOnly").onclick=()=>{onlyFav=!onlyFav;render()};
-fetch("catalog.json").then(r=>r.json()).then(j=>{data=j;renderFilters();render()}).catch(()=>{$("count").textContent="Không tải được dữ liệu. Hãy kết nối Internet và tải lại app."});
+fetch("catalog.json?rev=20261221-1",{cache:"no-store"}).then(r=>r.json()).then(j=>{data=j;renderFilters();render()}).catch(()=>{$("count").textContent="Không tải được dữ liệu. Hãy kết nối Internet và tải lại app."});
 if("serviceWorker" in navigator)window.addEventListener("load",async()=>{
  try{
   const reg=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});

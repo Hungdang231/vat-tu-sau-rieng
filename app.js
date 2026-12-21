@@ -32,7 +32,10 @@ if("serviceWorker" in navigator)window.addEventListener("load",async()=>{
  try{
   const reg=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});
   // Kiểm tra phiên bản mới mỗi lần mở app; không đụng tới localStorage hay IndexedDB.
-  reg.update().catch(()=>{});
+  const checkForAppUpdate=()=>reg.update().catch(()=>{});
+  checkForAppUpdate();
+  window.addEventListener("pageshow",checkForAppUpdate);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForAppUpdate()});
   let reloading=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{
    if(reloading)return;

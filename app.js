@@ -28,7 +28,19 @@ function showDetail(x){
 $("q").addEventListener("input",render);$("clear").onclick=()=>{$("q").value="";render();$("q").focus()};
 $("favOnly").onclick=()=>{onlyFav=!onlyFav;render()};
 fetch("catalog.json").then(r=>r.json()).then(j=>{data=j;renderFilters();render()}).catch(()=>{$("count").textContent="Không tải được dữ liệu. Hãy kết nối Internet và tải lại app."});
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
+if("serviceWorker" in navigator)window.addEventListener("load",async()=>{
+ try{
+  const reg=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});
+  // Kiểm tra phiên bản mới mỗi lần mở app; không đụng tới localStorage hay IndexedDB.
+  reg.update().catch(()=>{});
+  let reloading=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+   if(reloading)return;
+   reloading=true;
+   window.location.reload();
+  });
+ }catch(err){console.warn("Không kiểm tra được bản cập nhật:",err)}
+});
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 if(isIOS&&!standalone){$("installHelp").style.display="block";$("installHelp").innerHTML="<b>Cài lên màn hình chính:</b> mở bằng Safari → nút Chia sẻ → Thêm vào Màn hình chính → Thêm. Sau đó mở bằng biểu tượng app."}
